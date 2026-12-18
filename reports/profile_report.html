@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kloud Kart Feed Profile (cohort_1)</title>
+<style>
+:root{--bg:#0f0a1e;--plate:#1a1230;--ink:#ece7f8;--ink2:rgba(236,231,248,.72);--line:rgba(236,231,248,.14);--purple:#8a63f2;--red:#ff8a73;--green:#5fe3a1;--orange:#ffa657;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;}
+main{max-width:1200px;margin:0 auto;padding:48px 32px 96px;}
+code,.m,.num{font-family:ui-monospace,Consolas,monospace;}
+h1{font-size:38px;font-weight:800;margin-top:8px;}
+h2{font-size:24px;font-weight:700;margin-top:44px;margin-bottom:12px;color:#c9b8ff;}
+.lead{color:var(--ink2);font-size:18px;margin-top:8px;}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:28px;padding:20px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.kpi .l{font-size:13px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;}
+.kpi .v{font-size:26px;font-weight:700;margin-top:6px;}
+.red{color:var(--red);} .green{color:var(--green);} .orange{color:var(--orange);}
+table{width:100%;border-collapse:collapse;margin-top:10px;background:var(--plate);border-radius:10px;overflow:hidden;}
+th,td{padding:10px 16px;border-bottom:1px solid var(--line);text-align:left;}
+th{color:var(--ink2);font-size:13px;text-transform:uppercase;}
+th.num,td.num{text-align:right;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+</style>
+</head>
+<body>
+<main>
+  <div class="m" style="color:#c9b8ff;">./landing • cohort_1 • Spark container 2 CPU / 4 GiB (Lab 05A stopped)</div>
+  <h1>Kloud Kart Shopper Feed Profile</h1>
+  <p class="lead">Every landed CSV data row reconciled top-to-bottom: Total = Unique Valid + Duplicates Rejected + Quarantined (54,774 = 30,452 + 22,790 + 1,532).</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Files Profiled</div><div class="v">690</div></div>
+    <div class="kpi"><div class="l">Total CSV Rows</div><div class="v">54,774</div></div>
+    <div class="kpi"><div class="l">Unique Valid</div><div class="v green">30,452</div></div>
+    <div class="kpi"><div class="l">Duplicates Rejected</div><div class="v orange">22,790</div></div>
+    <div class="kpi"><div class="l">Quarantined</div><div class="v red">1,532</div></div>
+    <div class="kpi"><div class="l">Measured λ₀ (20m)</div><div class="v">26.32 ev/s</div></div>
+  </div>
+
+  <h2>1. Top-to-Bottom Row Reconciliation & Revenue Impact</h2>
+  <table>
+    <thead><tr><th>Stage / Bucket</th><th class="num">Rows</th><th class="num">% of Landed</th><th>Impact on Nana's Numbers</th></tr></thead>
+    <tbody>
+      <tr><td>Landed CSV data rows (headers excluded; 15 headerless files preserved)</td><td class="num">54,774</td><td class="num">100.000%</td><td>Raw feed input across 690 files ({'phase0_smoke': 60, 'phase1_normal': 400, 'phase1_replay': 230})</td></tr>
+      <tr><td>Accepted unique valid events (<code>events</code>)</td><td class="num green">30,452</td><td class="num">55.596%</td><td>861 clean purchases = GHS 1,884,427.03 (after GHp÷100 fix; unconverted GHp would inflate by <span class="red">+GHS 3,229,028.55</span>)</td></tr>
+      <tr><td>Duplicates rejected (<code>duplicate_events</code>)</td><td class="num orange">22,790</td><td class="num">41.607%</td><td>Prevents double-counting across intra-file repeats, resent IDs, and --replay</td></tr>
+      <tr><td>Quarantined malformed rows (<code>quarantine</code>)</td><td class="num red">1,532</td><td class="num">2.797%</td><td>Isolated with explicit reason; 0 silent drops, 0 crashes</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid2">
+    <div>
+      <h2>2. Duplicates by Reason</h2>
+      <table><thead><tr><th>Reason</th><th class="num">Rows</th><th class="num">%</th></tr></thead><tbody><tr><td class='m'>H3_re_uploaded_file_duplicate</td><td class='num'>17,903</td><td class='num'>32.685%</td></tr>
+<tr><td class='m'>cross_run_prng_reseed_collision</td><td class='num'>4,595</td><td class='num'>8.389%</td></tr>
+<tr><td class='m'>H1_same_file_exact_repeat</td><td class='num'>225</td><td class='num'>0.411%</td></tr>
+<tr><td class='m'>H2_resent_id_different_payload</td><td class='num'>67</td><td class='num'>0.122%</td></tr></tbody></table>
+    </div>
+    <div>
+      <h2>3. Quarantined Rows by Reason</h2>
+      <table><thead><tr><th>Reason</th><th class="num">Rows</th><th class="num">%</th></tr></thead><tbody><tr><td class='m'>bad_price_string</td><td class='num'>328</td><td class='num'>0.599%</td></tr>
+<tr><td class='m'>non_positive_quantity</td><td class='num'>306</td><td class='num'>0.559%</td></tr>
+<tr><td class='m'>blank_session_id</td><td class='num'>226</td><td class='num'>0.413%</td></tr>
+<tr><td class='m'>missing_product_id</td><td class='num'>219</td><td class='num'>0.400%</td></tr>
+<tr><td class='m'>unknown_product_id</td><td class='num'>165</td><td class='num'>0.301%</td></tr>
+<tr><td class='m'>bad_event_time</td><td class='num'>151</td><td class='num'>0.276%</td></tr>
+<tr><td class='m'>truncated_row (&lt;12 cols)</td><td class='num'>137</td><td class='num'>0.250%</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <h2>4. Structural & File-Arrival Checks (H4, H5, H6)</h2>
+  <table>
+    <thead><tr><th>Check</th><th class="num">Detected Count</th><th>Evidence in Landed Data</th></tr></thead>
+    <tbody>
+      <tr><td>H4: Missing header row</td><td class="num">15</td><td>First line starts with <code>e-...</code> instead of <code>event_id,...</code> (e.g. events_000033_20261218T122725.csv, events_000034_20261218T122728.csv, events_000094_20261218T123141.csv)</td></tr>
+      <tr><td>H5: Non-atomic in-place file copies</td><td class="num">59</td><td>Live watcher (591,351 directory scans over 400 arrivals): events_000065_20261218T123014.csv, events_000079_20261218T123056.csv, events_000100_20261218T123200.csv, events_000150_20261218T123430.csv</td></tr>
+      <tr><td>H6: Extra 13th column (<code>ab_variant</code>)</td><td class="num">10</td><td>13 CSV fields instead of 12 (e.g. events_000159_20261218T123457.csv, events_000227_20261218T123821.csv, events_000400_20261218T124701.csv)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. Lateness Distribution (20-Minute Normal Run, n = 25,920 valid events)</h2>
+  <p class="lead">Quantiles (seconds): min=0.0s • p50=13.68s • p95=25.9s • p99=1200.11s • p99.5=1440.04s • p99.9=82800.68s • max=108000.54s</p>
+  <table>
+    <thead><tr><th>Lateness Threshold (arrival − event_time)</th><th class="num">CDF Covered (%)</th><th class="num">Rows Beyond Threshold</th></tr></thead>
+    <tbody><tr><td>≤ 25 s (normal arrival)</td><td class='num'>91.701%</td><td class='num'>2,151</td></tr><tr><td>≤ 1 min</td><td class='num'>96.231%</td><td class='num'>977</td></tr><tr><td>≤ 5 min</td><td class='num'>96.995%</td><td class='num'>779</td></tr><tr><td>≤ 15 min</td><td class='num'>98.345%</td><td class='num'>429</td></tr><tr><td>≤ 25 min (chosen θ candidate)</td><td class='num'>99.591%</td><td class='num'>106</td></tr><tr><td>≤ 30 min</td><td class='num'>99.591%</td><td class='num'>106</td></tr><tr><td>≤ 60 min</td><td class='num'>99.591%</td><td class='num'>106</td></tr><tr><td>≤ 2 hours</td><td class='num'>99.591%</td><td class='num'>106</td></tr></tbody>
+  </table>
+
+  <div class="grid2">
+    <div>
+      <h2>6. Decoy: 6×3 Event-Type Spellings</h2>
+      <table><thead><tr><th>Raw Spelling</th><th class="num">Rows</th><th class="num">%</th></tr></thead><tbody><tr><td class='m'>view</td><td class='num'>22,785</td><td class='num'>41.598%</td></tr>
+<tr><td class='m'>product_view</td><td class='num'>7,796</td><td class='num'>14.233%</td></tr>
+<tr><td class='m'>View</td><td class='num'>7,736</td><td class='num'>14.123%</td></tr>
+<tr><td class='m'>PAGE_VIEW</td><td class='num'>7,678</td><td class='num'>14.018%</td></tr>
+<tr><td class='m'>add_to_cart</td><td class='num'>4,201</td><td class='num'>7.670%</td></tr>
+<tr><td class='m'>cart_add</td><td class='num'>1,516</td><td class='num'>2.768%</td></tr>
+<tr><td class='m'>AddToCart</td><td class='num'>1,398</td><td class='num'>2.552%</td></tr>
+<tr><td class='m'>purchase</td><td class='num'>810</td><td class='num'>1.479%</td></tr>
+<tr><td class='m'>PURCHASE</td><td class='num'>252</td><td class='num'>0.460%</td></tr>
+<tr><td class='m'>Purchase</td><td class='num'>238</td><td class='num'>0.435%</td></tr>
+<tr><td class='m'>checkout</td><td class='num'>227</td><td class='num'>0.414%</td></tr></tbody></table>
+    </div>
+    <div>
+      <h2>7. Decoy: Category Spellings & Timestamp Formats</h2>
+      <table><thead><tr><th>Raw Category / Format</th><th class="num">Rows</th><th class="num">%</th></tr></thead><tbody><tr><td class='m'>Phones and Accessories</td><td class='num'>16,532</td><td class='num'>30.182%</td></tr>
+<tr><td class='m'>Appliances</td><td class='num'>12,748</td><td class='num'>23.274%</td></tr>
+<tr><td class='m'>Groceries</td><td class='num'>12,741</td><td class='num'>23.261%</td></tr>
+<tr><td class='m'>Fashion</td><td class='num'>12,341</td><td class='num'>22.531%</td></tr>
+<tr><td class='m'>phones &amp; accessories</td><td class='num'>66</td><td class='num'>0.120%</td></tr>
+<tr><td class='m'>Phones and accessories</td><td class='num'>59</td><td class='num'>0.108%</td></tr>
+<tr><td class='m'>fashion</td><td class='num'>54</td><td class='num'>0.099%</td></tr>
+<tr><td class='m'>Groceries </td><td class='num'>52</td><td class='num'>0.095%</td></tr>
+<tr><td class='m'>PHONES AND ACCESSORIES</td><td class='num'>44</td><td class='num'>0.080%</td></tr><tr><td class='m'>iso_space</td><td class='num'>43,539</td><td class='num'>79.488%</td></tr>
+<tr><td class='m'>iso_tz</td><td class='num'>7,064</td><td class='num'>12.897%</td></tr>
+<tr><td class='m'>epoch_ms</td><td class='num'>2,985</td><td class='num'>5.450%</td></tr>
+<tr><td class='m'>dmy_hm</td><td class='num'>898</td><td class='num'>1.639%</td></tr></tbody></table>
+    </div>
+  </div>
+</main>
+</body>
+</html>

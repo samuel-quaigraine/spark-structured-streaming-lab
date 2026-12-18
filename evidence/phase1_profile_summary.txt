@@ -1,0 +1,13 @@
+Files profiled      : 690 ({'phase0_smoke': 60, 'phase1_normal': 400, 'phase1_replay': 230})
+Total CSV data rows : 54774
+  Unique valid      : 30452
+  Duplicates rej.   : 22790 ({'H1_same_file_exact_repeat': 225, 'H2_resent_id_different_payload': 67, 'cross_run_prng_reseed_collision': 4595, 'H3_re_uploaded_file_duplicate': 17903})
+  Quarantined       : 1532 ({'blank_session_id': 226, 'bad_price_string': 328, 'missing_product_id': 219, 'non_positive_quantity': 306, 'truncated_row (<12 cols)': 137, 'unknown_product_id': 165, 'bad_event_time': 151})
+Headerless files    : 15
+13-col files        : 10
+Clean purchases     : 861 orders, GHS 1,884,427.03
+GHp 100x inflation  : GHS 3,229,028.55 if unconverted
+Normal run lambda_0 : 26.324 events/s (31657 rows / 1202.59 s)
+Lateness quantiles  : {'min': 0.0, 'p50': 13.68, 'p90': 24.51, 'p95': 25.9, 'p99': 1200.11, 'p99_5': 1440.04, 'p99_9': 82800.68, 'max': 108000.54}
+Lateness CDF (%)    : {'le_25s': 91.7014, 'le_60s': 96.2307, 'le_120s': 96.5586, 'le_300s': 96.9946, 'le_900s': 98.3449, 'le_1500s': 99.591, 'le_1800s': 99.591, 'le_3600s': 99.591, 'le_7200s': 99.591}
+Lateness beyond (#) : {'gt_25s_count': 2151, 'gt_60s_count': 977, 'gt_120s_count': 892, 'gt_300s_count': 779, 'gt_900s_count': 429, 'gt_1500s_count': 106, 'gt_1800s_count': 106, 'gt_3600s_count': 106, 'gt_7200s_count': 106}
