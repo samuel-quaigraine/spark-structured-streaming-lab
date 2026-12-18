@@ -123,7 +123,7 @@ def main() -> int:
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
-    print(text)
+    sys.stdout.write(text + "\n")
     return 0
 
 

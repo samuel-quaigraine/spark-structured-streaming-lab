@@ -6,11 +6,11 @@
 
 ## What I found
 
-**Bottom line:** The live shopper pipeline is ready for Kloud Kart's fashion flash sale five weeks out. It delivers live category numbers well under your 30-second target (`95%` of files queryable in `0.70 s` to `11.65 s` across normal and flash-sale runs; see [latency_report.md](file:///c:/Users/SamuelQuaigraine/workspace2/spark-structured-streaming-lab/latency_report.md)), matches Finance to the cedi with **zero double-counting**, and survives file re-uploads and mid-batch crashes without you calling anyone.
+**Bottom line:** The live shopper system is ready for Kloud Kart's fashion flash sale five weeks out. It delivers live category numbers well under your 30-second target (`95%` of files queryable in `0.70 s` to `11.65 s` across normal and flash-sale runs; see [latency_report.md](file:///c:/Users/SamuelQuaigraine/workspace2/spark-structured-streaming-lab/latency_report.md)), matches Finance to the cedi with **zero double-counting**, and survives file re-uploads and mid-batch crashes without you calling anyone.
 
 **Important caveats up front:**
 - **We caught two silent revenue traps in the storefront feed:** `1.14%` of rows arrived priced in pesewas rather than cedis (which would have inflated trial revenue by **+GHS 3,229,028.55**, or **+171%** above the true **GHS 1,884,427.03**), and `2.80%` of rows had broken prices, negative quantities, or missing session/product IDs. Every broken row is now isolated with a reason rather than guessed or dropped.
-- **What I could not verify externally:** Whether the `27` broken purchase attempts (`~GHS 59,094` at average order value) and `67` conflicting duplicate event IDs (`GHS 2,702.68` difference) represent real customer payments—Finance's payment-gateway settlement report is needed to confirm. Also, all tests ran on our local server setup (`2 CPUs / 4 GiB` memory) using the web team's feed simulator rather than live storefront traffic.
+- **What I could not verify externally:** Whether the `27` broken purchase attempts (`~GHS 59,094` at average order value) and `67` conflicting duplicate event IDs (`GHS 2,702.68` difference) represent real customer payments—Finance's payment processor settlement report is needed to confirm. Also, all tests ran on our local server setup (`2 CPUs / 4 GiB` memory) using the web team's feed simulator rather than live storefront traffic.
 
 ## What I built
 
@@ -35,4 +35,4 @@
 
 - **Running a 1-minute folder check** as originally suggested: `95%` of files took up to `59.19 s`, which breaks your 30-second promise on more than half of all files.
 - **Unarchived file accumulation on shared office folders:** Leaving thousands of old files in the active drop folder slows scanning linearly; archiving processed files (while keeping them for audit) is mandatory.
-- **Traffic above `300–500 events/s` on a single small server** without moving to the heavy streaming engine or a message queue.
+- **Traffic above `300–500 events/s` on a single small server** without moving to the heavy live-processing engine or a message queue.

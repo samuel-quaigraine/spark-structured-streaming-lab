@@ -183,7 +183,7 @@ def main() -> int:
             body="\n".join(lines),
         )
 
-    print(json.dumps(payload, indent=2))
+    sys.stdout.write(json.dumps(payload, indent=2) + "\n")
     return 0
 
 

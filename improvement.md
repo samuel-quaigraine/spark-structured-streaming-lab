@@ -12,9 +12,15 @@ I built and unit-tested a standalone operational CLI and Mailpit alert tool in `
 - **Low-volume noise guard (`--min-carts 15`, `--drop-ratio 0.65`):** Requires at least 15 cart adds in the window before evaluating so quiet off-peak minutes never trigger false alarms, and flags `cart_abandonment_alert = true` whenever live conversion drops below `65%` of the category's baseline conversion rate.
 - **Actionable cedi quantification & Mailpit delivery (`--send-email`):** Computes `estimated_missed_orders_in_window` and `estimated_revenue_at_risk_ghs`, writing structured JSON to `evidence/cart_conversion_check.json` and optionally emailing `[PROMO SIGNAL] Cart-to-Purchase Drop` straight to Nana's inbox.
 
-Worked verification example (`tests/test_feed_schema.py` & live `cohort_1` run in `evidence/cart_conversion_check.json`):
-- In `cohort_1` baseline data (`4,586` valid cart adds → `995` valid purchase attempts pre-dedupe = **`21.7%`** overall, with live category baselines measured at `19.98%–22.94%` in `evidence/cart_conversion_check.json`; `861` clean orders totaling `GHS 1,884,427.03`, mean order value `GHS 2,188.65`), healthy categories stay within `0.66×–1.46×` of baseline and trigger `0` false alerts.
-- In the deterministic unit test (`CartDropAlertTests`), when `Phones and Accessories` has a `40%` baseline and drops to `6` checkouts on `60` cart adds (`10%` conversion = `0.25×` baseline, `< 0.65` threshold), `jobs/cart_drop_alert.py` flags `Phones and Accessories` within one window with `18.0` missed orders (`GHS 15,300.00` at risk at `GHS 850` category AOV), while leaving healthy `Fashion` (`17 / 40 = 42.5%`) quiet.
+## Worked example and demo run
+
+Live demo run (`jobs/cart_drop_alert.py --window-minutes 15 --min-carts 10`, output in `evidence/cart_conversion_check.json`):
+- **Cohort baseline (`cohort_1`):** `4,586` valid cart adds → `995` valid purchase attempts pre-dedupe (`21.7%` overall; category baselines `19.98%–22.94%`), `861` clean orders totaling `GHS 1,884,427.03` (mean order value `GHS 2,188.65`). All four healthy categories scored `0.66×–1.46×` of baseline (`alerts_triggered: 0`).
+- **Simulated flash-sale abandonment (`tests/test_feed_schema.py`, `CartDropAlertTests`):** When `Phones and Accessories` (`40%` baseline, `GHS 850` AOV) records `60` cart adds and only `6` purchases (`10.0%` live conversion = `0.25×` baseline, `< 0.65` threshold), `evaluate_cart_conversion()` outputs:
+  ```json
+  {"category": "Phones and Accessories", "recent_carts": 60, "recent_purchases": 6, "live_cart_to_purchase_rate": 0.1, "baseline_cart_to_purchase_rate": 0.4, "ratio_vs_baseline": 0.25, "cart_abandonment_alert": true, "estimated_missed_orders_in_window": 18.0, "estimated_revenue_at_risk_ghs": 15300.0}
+  ```
+  while leaving healthy `Fashion` (`17 / 40 = 42.5%`) unflagged.
 
 ## What it is worth to Nana
 

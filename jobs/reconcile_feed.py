@@ -68,6 +68,34 @@ def _check_file_antijoin(cur, file_rows: list[tuple[str, int]]) -> tuple[int, in
     return len(missing_list), cur.fetchone()[0], missing_list[:10]
 
 
+def _query_db_proofs(cur, run_id: str, file_rows: list[tuple[str, int]], check_files: bool) -> dict:
+    cur.execute("INSERT INTO pipeline_runs (run_id, step, status) VALUES (%s, 'reconcile_feed', 'running')", (run_id,))
+    cur.execute("SELECT COUNT(*) FROM events")
+    events_cnt = cur.fetchone()[0]
+    cur.execute("SELECT reason, COUNT(*) FROM duplicate_events GROUP BY reason ORDER BY reason")
+    dup_by_reason = dict(cur.fetchall())
+    cur.execute("SELECT reason, COUNT(*) FROM quarantine GROUP BY reason ORDER BY reason")
+    qua_by_reason = dict(cur.fetchall())
+
+    missing_in_db, extra_in_db, missing_samples = (
+        _check_file_antijoin(cur, file_rows) if check_files else (0, 0, [])
+    )
+    cur.execute(SCOREBOARD_INVARIANT_SQL)
+    sb_diffs = cur.fetchall()
+    cur.execute(FINANCE_DAILY_SQL)
+    finance_days = [
+        {"utc_day": r[0], "purchase_orders": r[1], "units_sold": r[2], "purchase_revenue_ghs": r[3], "late_purchases_included": r[4]}
+        for r in cur.fetchall()
+    ]
+    cur.execute("SELECT COUNT(*), COALESCE(SUM(event_count), 0), COALESCE(SUM(revenue_ghs), 0)::text FROM scoreboard")
+    sb_summary = cur.fetchone()
+    return {
+        "events_cnt": events_cnt, "dup_by_reason": dup_by_reason, "qua_by_reason": qua_by_reason,
+        "missing_in_db": missing_in_db, "extra_in_db": extra_in_db, "missing_samples": missing_samples,
+        "sb_diffs": sb_diffs, "finance_days": finance_days, "sb_summary": sb_summary,
+    }
+
+
 def run_reconciliation(settings: Settings, check_files: bool = True) -> dict:
     run_id = new_run_id("reconcile")
     logger = get_logger("reconcile_feed", settings.log_file)
@@ -76,57 +104,34 @@ def run_reconciliation(settings: Settings, check_files: bool = True) -> dict:
     with connect_db(settings) as conn:
         with conn.transaction():
             with conn.cursor() as cur:
-                cur.execute("INSERT INTO pipeline_runs (run_id, step, status) VALUES (%s, 'reconcile_feed', 'running')", (run_id,))
-                cur.execute("SELECT COUNT(*) FROM events")
-                events_cnt = cur.fetchone()[0]
-                cur.execute("SELECT reason, COUNT(*) FROM duplicate_events GROUP BY reason ORDER BY reason")
-                dup_by_reason = dict(cur.fetchall())
-                dup_cnt = sum(dup_by_reason.values())
-                cur.execute("SELECT reason, COUNT(*) FROM quarantine GROUP BY reason ORDER BY reason")
-                qua_by_reason = dict(cur.fetchall())
-                qua_cnt = sum(qua_by_reason.values())
-
-                missing_in_db, extra_in_db, missing_samples = (
-                    _check_file_antijoin(cur, file_rows) if check_files else (0, 0, [])
-                )
-                cur.execute(SCOREBOARD_INVARIANT_SQL)
-                sb_diffs = cur.fetchall()
-                cur.execute(FINANCE_DAILY_SQL)
-                finance_days = [
-                    {"utc_day": r[0], "purchase_orders": r[1], "units_sold": r[2], "purchase_revenue_ghs": r[3], "late_purchases_included": r[4]}
-                    for r in cur.fetchall()
-                ]
-                cur.execute("SELECT COUNT(*), COALESCE(SUM(event_count), 0), COALESCE(SUM(revenue_ghs), 0)::text FROM scoreboard")
-                sb_summary = cur.fetchone()
-
-                proof1_ok = (not check_files) or (missing_in_db == 0 and extra_in_db == 0 and len(file_rows) == (events_cnt + dup_cnt + qua_cnt))
-                proof2_ok = len(sb_diffs) == 0
+                d = _query_db_proofs(cur, run_id, file_rows, check_files)
+                dup_cnt = sum(d["dup_by_reason"].values())
+                qua_cnt = sum(d["qua_by_reason"].values())
+                proof1_ok = (not check_files) or (d["missing_in_db"] == 0 and d["extra_in_db"] == 0 and len(file_rows) == (d["events_cnt"] + dup_cnt + qua_cnt))
+                proof2_ok = len(d["sb_diffs"]) == 0
                 all_ok = proof1_ok and proof2_ok
                 cur.execute(
                     "UPDATE pipeline_runs SET finished_at = clock_timestamp(), rows_affected = %s, status = %s, error_detail = %s "
                     "WHERE run_id = %s AND step = 'reconcile_feed'",
-                    (events_cnt + dup_cnt + qua_cnt, "ok" if all_ok else "failed", None if all_ok else f"p1={proof1_ok} p2={proof2_ok}", run_id),
+                    (d["events_cnt"] + dup_cnt + qua_cnt, "ok" if all_ok else "failed", None if all_ok else f"p1={proof1_ok} p2={proof2_ok}", run_id),
                 )
 
-    verdict = f"Raw: {'yes' if proof1_ok else 'no'}. Scoreboard: {'yes' if proof2_ok else 'no'}. Reason: anti-join missing={missing_in_db}, extra={extra_in_db}, scoreboard_symmetric_diff={len(sb_diffs)}."
+    verdict = f"Raw: {'yes' if proof1_ok else 'no'}. Scoreboard: {'yes' if proof2_ok else 'no'}. Reason: anti-join missing={d['missing_in_db']}, extra={d['extra_in_db']}, scoreboard_symmetric_diff={len(d['sb_diffs'])}."
     logger.info("step=reconcile_feed status=%s run_id=%s verdict=\"%s\"", "ok" if all_ok else "failed", run_id, verdict)
     return {
-        "run_id": run_id,
-        "timestamp_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
-        "all_proofs_passed": all_ok,
-        "verdict": verdict,
+        "run_id": run_id, "timestamp_utc": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "all_proofs_passed": all_ok, "verdict": verdict,
         "proof1_feed_to_tables": {
             "passed": proof1_ok, "landed_file_rows": len(file_rows) if check_files else None,
-            "events_inserted": events_cnt, "duplicates_rejected": dup_cnt, "duplicates_by_reason": dup_by_reason,
-            "quarantined": qua_cnt, "quarantined_by_reason": qua_by_reason,
-            "sum_table_outcomes": events_cnt + dup_cnt + qua_cnt,
-            "anti_join_missing_in_db": missing_in_db, "anti_join_extra_in_db": extra_in_db, "missing_samples": missing_samples,
+            "events_inserted": d["events_cnt"], "duplicates_rejected": dup_cnt, "duplicates_by_reason": d["dup_by_reason"],
+            "quarantined": qua_cnt, "quarantined_by_reason": d["qua_by_reason"], "sum_table_outcomes": d["events_cnt"] + dup_cnt + qua_cnt,
+            "anti_join_missing_in_db": d["missing_in_db"], "anti_join_extra_in_db": d["extra_in_db"], "missing_samples": d["missing_samples"],
         },
         "proof2_scoreboard_invariant": {
-            "passed": proof2_ok, "scoreboard_buckets": sb_summary[0], "scoreboard_total_events": sb_summary[1],
-            "scoreboard_total_revenue_ghs": sb_summary[2], "symmetric_diff_count": len(sb_diffs), "diff_samples": sb_diffs[:10],
+            "passed": proof2_ok, "scoreboard_buckets": d["sb_summary"][0], "scoreboard_total_events": d["sb_summary"][1],
+            "scoreboard_total_revenue_ghs": d["sb_summary"][2], "symmetric_diff_count": len(d["sb_diffs"]), "diff_samples": d["sb_diffs"][:10],
         },
-        "proof3_finance_utc_purchases": finance_days,
+        "proof3_finance_utc_purchases": d["finance_days"],
     }
 
 
@@ -168,7 +173,7 @@ def main() -> int:
     args.json_out.write_text(json.dumps(res, indent=2, default=str), encoding="utf-8")
     args.html_out.parent.mkdir(parents=True, exist_ok=True)
     args.html_out.write_text(_render_html(res), encoding="utf-8")
-    print(json.dumps(res, indent=2, default=str))
+    sys.stdout.write(json.dumps(res, indent=2, default=str) + "\n")
     return 0 if res["all_proofs_passed"] else 1
 
 
