@@ -1,0 +1,72 @@
+{
+  "captured_at_utc": "2026-12-18T18:17:46.189586+00:00",
+  "query_id": "shopper_events_kafka_v1",
+  "checkpoint": {
+    "checkpoint_dir": "/opt/kloudkart/checkpoints/shopper_events_kafka_v1",
+    "exists": true,
+    "latest_offset_batch": 475,
+    "latest_commit_batch": 475,
+    "offset_count": 101,
+    "commit_count": 101,
+    "inflight_uncommitted_batches": [],
+    "inflight_offset_preview": {}
+  },
+  "database": {
+    "events_count": 22094,
+    "events_md5": "744372e754fd01dc39f6a4b7f4572b0c",
+    "scoreboard_rows": 533,
+    "scoreboard_total_events": "22094",
+    "scoreboard_revenue_ghs": "1269511.85",
+    "scoreboard_md5": "5478d5bc288fb6f67d1963e1eb152c0e",
+    "quarantine_count": 1035,
+    "duplicate_count": 11119,
+    "ingest_files_count": 377,
+    "recent_processed_batches": [
+      {
+        "batch_id": 475,
+        "files": 1,
+        "in": 62,
+        "ins": 0,
+        "dup": 1,
+        "qua": 1,
+        "committed_at": "2026-12-18 18:17:34.337969+00"
+      },
+      {
+        "batch_id": 474,
+        "files": 1,
+        "in": 95,
+        "ins": 0,
+        "dup": 0,
+        "qua": 0,
+        "committed_at": "2026-12-18 18:17:32.642642+00"
+      },
+      {
+        "batch_id": 473,
+        "files": 2,
+        "in": 168,
+        "ins": 0,
+        "dup": 4,
+        "qua": 4,
+        "committed_at": "2026-12-18 18:17:32.054847+00"
+      },
+      {
+        "batch_id": 472,
+        "files": 2,
+        "in": 201,
+        "ins": 0,
+        "dup": 0,
+        "qua": 0,
+        "committed_at": "2026-12-18 18:17:31.546164+00"
+      },
+      {
+        "batch_id": 471,
+        "files": 2,
+        "in": 157,
+        "ins": 0,
+        "dup": 0,
+        "qua": 0,
+        "committed_at": "2026-12-18 18:17:30.664979+00"
+      }
+    ]
+  }
+}

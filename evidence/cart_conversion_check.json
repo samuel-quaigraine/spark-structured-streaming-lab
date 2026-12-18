@@ -1,0 +1,57 @@
+{
+  "evaluated_at_utc": "2026-12-18T17:53:12.443503+00:00",
+  "window_minutes": 15,
+  "min_carts": 10,
+  "drop_ratio_threshold": 0.65,
+  "alerts_triggered": 0,
+  "categories": [
+    {
+      "category": "Appliances",
+      "recent_views": 458,
+      "recent_carts": 64,
+      "recent_purchases": 15,
+      "live_cart_to_purchase_rate": 0.2344,
+      "baseline_cart_to_purchase_rate": 0.2294,
+      "ratio_vs_baseline": 1.0218,
+      "cart_abandonment_alert": false,
+      "estimated_missed_orders_in_window": 0.0,
+      "estimated_revenue_at_risk_ghs": 0.0
+    },
+    {
+      "category": "Fashion",
+      "recent_views": 470,
+      "recent_carts": 63,
+      "recent_purchases": 20,
+      "live_cart_to_purchase_rate": 0.3175,
+      "baseline_cart_to_purchase_rate": 0.217,
+      "ratio_vs_baseline": 1.4629,
+      "cart_abandonment_alert": false,
+      "estimated_missed_orders_in_window": 0.0,
+      "estimated_revenue_at_risk_ghs": 0.0
+    },
+    {
+      "category": "Groceries",
+      "recent_views": 491,
+      "recent_carts": 68,
+      "recent_purchases": 9,
+      "live_cart_to_purchase_rate": 0.1324,
+      "baseline_cart_to_purchase_rate": 0.1998,
+      "ratio_vs_baseline": 0.6625,
+      "cart_abandonment_alert": false,
+      "estimated_missed_orders_in_window": 0.0,
+      "estimated_revenue_at_risk_ghs": 0.0
+    },
+    {
+      "category": "Phones and Accessories",
+      "recent_views": 738,
+      "recent_carts": 117,
+      "recent_purchases": 27,
+      "live_cart_to_purchase_rate": 0.2308,
+      "baseline_cart_to_purchase_rate": 0.2202,
+      "ratio_vs_baseline": 1.048,
+      "cart_abandonment_alert": false,
+      "estimated_missed_orders_in_window": 0.0,
+      "estimated_revenue_at_risk_ghs": 0.0
+    }
+  ]
+}
