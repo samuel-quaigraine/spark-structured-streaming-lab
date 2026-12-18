@@ -1,0 +1,47 @@
+# Metadata: Kloud Kart Shopper Events (`cohort_1` CSV Feed & Analytics Tables)
+# Extracted from landed CSV schema (`jobs/feed_schema.py`) and PostgreSQL (`sql/schema.sql`).
+# Descriptions trace directly to `context/lab_brief.md`, `data_findings.md`, and `sql/schema.sql`.
+
+source:
+  name: storefront_shopper_events
+  delivery_format: csv_microbatch
+  encoding: utf-8
+  delimiter: ","
+  landing_path: ./landing/events_<seq>_<wallclock>.csv
+
+tables:
+  - name: events
+    description: Validated, deduplicated Kloud Kart shopper events keyed by event_id (unbounded dedupe horizon; prices normalized to GHS; timestamps in UTC).
+    primary_key: [event_id]
+    columns:
+      - { name: event_id, type: TEXT, key: PK, description: "Unique shopper event identifier matching ^e-[0-9a-f]{13}$." }
+      - { name: event_time, type: TIMESTAMPTZ, key: "", description: "Event occurrence timestamp normalized to UTC from 4 valid storefront formats." }
+      - { name: event_minute, type: TIMESTAMPTZ, key: "", description: "UTC minute bucket date_trunc('minute', event_time) driving the live category scoreboard." }
+      - { name: session_id, type: TEXT, key: "", description: "Non-empty shopper session identifier tracking funnel progression." }
+      - { name: customer_id, type: TEXT, key: "", description: "Logged-in customer identifier; NULL for guest shoppers (~42.2% of traffic)." }
+      - { name: product_id, type: INTEGER, key: "", description: "SKU identifier from Kloud Kart 26-item catalogue (9001..9026)." }
+      - { name: category, type: TEXT, key: "", description: "Canonical category: Phones and Accessories, Appliances, Fashion, or Groceries." }
+      - { name: event_type, type: TEXT, key: "", description: "Canonical funnel step: view, add_to_cart, or purchase." }
+      - { name: quantity, type: INTEGER, key: "", description: "Positive item quantity (> 0)." }
+      - { name: unit_price_ghs, type: NUMERIC(12,2), key: "", description: "Unit price in Ghana cedis (GHS); GHp rows are divided by 100 on ingest." }
+      - { name: raw_currency, type: TEXT, key: "", description: "Original currency code observed in feed (GHS or GHp)." }
+      - { name: device, type: TEXT, key: "", description: "Client platform (android, ios, desktop, mobile_web)." }
+      - { name: city, type: TEXT, key: "", description: "Shopper city string (RFC-4180 quoted when containing commas)." }
+      - { name: ab_variant, type: TEXT, key: "", description: "Optional 13th CSV column (A, B, or NULL) present in ~1.5% of batches." }
+      - { name: source_file, type: TEXT, key: "", description: "Originating CSV filename or Kafka batch_file header." }
+      - { name: source_row_num, type: INTEGER, key: "", description: "1-based data row number within source_file (excluding header when present)." }
+      - { name: landed_at, type: TIMESTAMPTZ, key: "", description: "File modification timestamp (UTC) when batch arrived." }
+      - { name: lateness_seconds, type: DOUBLE PRECISION, key: "", description: "Arrival delay (landed_at - event_time) in seconds." }
+      - { name: is_late_beyond_theta, type: BOOLEAN, key: "", description: "True when lateness_seconds > 1500 s (25 min); kept in raw events for Finance parity." }
+
+  - name: scoreboard
+    description: Live per-minute, per-category funnel counts (views, cart adds, purchases) and purchase revenue in GHS, incremented strictly by newly inserted events.
+    primary_key: [window_minute, category, event_type]
+    columns:
+      - { name: window_minute, type: TIMESTAMPTZ, key: PK, description: "UTC minute bucket." }
+      - { name: category, type: TEXT, key: PK, description: "Canonical product category." }
+      - { name: event_type, type: TEXT, key: PK, description: "Canonical funnel step (view, add_to_cart, purchase)." }
+      - { name: event_count, type: BIGINT, key: "", description: "Deduplicated event count for the bucket." }
+      - { name: revenue_ghs, type: NUMERIC(14,2), key: "", description: "Total purchase revenue in GHS (0.00 for views and cart adds)." }
+      - { name: late_beyond_theta_count, type: BIGINT, key: "", description: "Count of events in bucket that arrived > 25 min late." }
+      - { name: updated_at, type: TIMESTAMPTZ, key: "", description: "Last PostgreSQL clock_timestamp() update." }

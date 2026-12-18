@@ -1,0 +1,53 @@
+# Open Data Contract Standard (ODCS) — Kloud Kart Storefront Shopper Events
+apiVersion: v3.0.0
+kind: DataContract
+id: kloudkart-storefront-shopper-events-v1
+version: 1.0.0
+status: active
+
+info:
+  title: Kloud Kart Live Shopper Activity Feed
+  domain: e-commerce-analytics
+  owner: Web & Storefront Engineering
+  consumer: Data Engineering / Operations (Nana Adjei)
+  supportChannel: "#kloudkart-data-ops"
+
+delivery:
+  cadence: "Micro-batch CSV every ~3 seconds (or Redpanda topic shopper-events, 3 partitions)"
+  slaFreshnessSeconds: 30
+  writeProtocol: "Write to .<filename>.partial then atomic rename() to <filename> (in-place copyfile forbidden)"
+  deleteBehavior: "Append-only immutable events; re-sent files/IDs handled idempotently downstream"
+
+format:
+  type: csv
+  delimiter: ","
+  encoding: utf-8
+  quoteChar: '"'
+  decimalSeparator: "."
+  headerRequired: true
+  nullTokens: ["", "null", "N/A"]
+  validTimestampFormatsUtc:
+    - "YYYY-MM-DD HH:MM:SS"
+    - "YYYY-MM-DDTHH:MM:SS+00:00"
+    - "epoch_milliseconds (12-14 digits)"
+    - "dd/mm/yyyy HH:MM"
+
+qualityRules:
+  - rule: unique_event_id
+    description: "event_id must be unique per distinct event; duplicates rejected idempotently (first-seen wins)."
+  - rule: positive_quantity_and_price
+    description: "quantity > 0 and unit_price > 0 matching ^\\d+(\\.\\d+)?$; GHp prices divided by 100."
+  - rule: valid_catalogue_sku
+    description: "product_id must be non-empty and exist in observed SKU catalogue (9001-9026)."
+  - rule: required_session_and_time
+    description: "session_id non-empty and event_time parseable under one of the 4 UTC formats; violations quarantined."
+
+changeManagement:
+  noticePeriodDays: 14
+  breakingChanges: "Reordering columns, dropping fields, or changing currency units requires a new contract version."
+
+openPointsForSourceOwner:
+  - "Eliminate the ~2% non-atomic shutil.copyfile writes in favor of atomic .partial -> rename."
+  - "Standardize storefront pricing output to GHS only (stop emitting GHp x100 rows)."
+  - "Stop emitting hardcoded 'GHS 240.00' / '1,240.00' placeholder strings and out-of-catalogue 50000-range IDs."
+  - "Fix H2 event_id reuse across unrelated sessions and cross-run PRNG reseed collisions."
