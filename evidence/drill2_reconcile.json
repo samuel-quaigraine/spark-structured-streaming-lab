@@ -1,0 +1,55 @@
+{
+  "run_id": "reconcile-5b222b6507",
+  "timestamp_utc": "2026-12-18T17:53:11.467077+00:00",
+  "all_proofs_passed": true,
+  "verdict": "Raw: yes. Scoreboard: yes. Reason: anti-join missing=0, extra=0, scoreboard_symmetric_diff=0.",
+  "proof1_feed_to_tables": {
+    "passed": true,
+    "landed_file_rows": 58641,
+    "events_inserted": 33038,
+    "duplicates_rejected": 23950,
+    "duplicates_by_reason": {
+      "cross_file_replay": 17716,
+      "resent_id_different_payload": 5873,
+      "same_file_repeat": 361
+    },
+    "quarantined": 1653,
+    "quarantined_by_reason": {
+      "bad_event_time": 163,
+      "bad_price_string": 355,
+      "blank_session_id": 245,
+      "missing_product_id": 248,
+      "non_positive_quantity": 321,
+      "truncated_row": 148,
+      "unknown_product_id": 173
+    },
+    "sum_table_outcomes": 58641,
+    "anti_join_missing_in_db": 0,
+    "anti_join_extra_in_db": 0,
+    "missing_samples": []
+  },
+  "proof2_scoreboard_invariant": {
+    "passed": true,
+    "scoreboard_buckets": 633,
+    "scoreboard_total_events": "33038",
+    "scoreboard_total_revenue_ghs": "2029934.45",
+    "symmetric_diff_count": 0,
+    "diff_samples": []
+  },
+  "proof3_finance_utc_purchases": [
+    {
+      "utc_day": "2026-12-17",
+      "purchase_orders": 1,
+      "units_sold": 1,
+      "purchase_revenue_ghs": "2458.68",
+      "late_purchases_included": 1
+    },
+    {
+      "utc_day": "2026-12-18",
+      "purchase_orders": 931,
+      "units_sold": 1304,
+      "purchase_revenue_ghs": "2027475.77",
+      "late_purchases_included": 2
+    }
+  ]
+}

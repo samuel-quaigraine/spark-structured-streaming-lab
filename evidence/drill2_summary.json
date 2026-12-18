@@ -1,0 +1,6 @@
+{
+  "files_reread_by_v2": 714,
+  "reread_wall_seconds": 73.7,
+  "archived_checkpoint": "checkpoints\\archive_shopper_events_v1_drill2",
+  "verdict": "Raw: yes. Scoreboard: yes. Reason: anti-join missing=0, extra=0, scoreboard_symmetric_diff=0."
+}

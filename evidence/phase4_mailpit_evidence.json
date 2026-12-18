@@ -1,0 +1,22 @@
+{
+  "paused_at_utc": "2026-12-18T17:48:53.938019+00:00",
+  "alert_fired_at_utc": "2026-12-18T17:49:45.283750+00:00",
+  "resolved_at_utc": "2026-12-18T17:50:48.943789+00:00",
+  "emails_during_flash_sale": 0,
+  "emails_during_sustained_outage_before_resume": 1,
+  "total_emails_after_clear": 2,
+  "messages": [
+    {
+      "id": "0YQvZhgXHQa0bYKjwiXHcu",
+      "subject": "[RESOLVED] Kloud Kart Shopper Feed Fresh (0.0s <= 30s)",
+      "created": null,
+      "text": "Time (UTC)          : 2026-12-18T17:50:48.200229+00:00\r\nCurrent Staleness   : 0.00 s\r\nUncommitted Backlog : 0 file(s)\r\nCleared after m=2 consecutive healthy checks.\r\n"
+    },
+    {
+      "id": "37hujtwPzZANRVNbmyStQW",
+      "subject": "[ALERT] Kloud Kart Shopper Feed Stale (47.2s > 30s)",
+      "created": null,
+      "text": "Time (UTC)          : 2026-12-18T17:49:43.743125+00:00\r\nStaleness           : 47.18 s (SLA: <= 30 s)\r\nOldest Uncommitted  : events_000710_20261218T174856.csv\r\nUncommitted Backlog : 3 file(s)\r\nConsecutive Breaches: 2 (c=10.0s, k=2)\r\n\r\nWho acts: On-Call Data / Operations Engineer.\r\nFirst step (runbook.md \u00a74): Run `docker compose ps` and `python jobs/drill_tools.py` to check if `spark` stopped or has an uncommitted batch.\r\n"
+    }
+  ]
+}

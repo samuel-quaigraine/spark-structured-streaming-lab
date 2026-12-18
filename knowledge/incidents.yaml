@@ -1,0 +1,46 @@
+# Incident log: read before investigating, append after resolving.
+# One entry per incident. Repeated failures should be recognised, not re-investigated.
+
+incidents:
+  - id: INC-001
+    date: 2026-12-18
+    type: killed_mid_batch
+    drill: true
+    job: jobs/stream_events.py
+    table: events, scoreboard, processed_batches, ingest_log
+    symptom: "Spark driver killed abruptly via SIGKILL during micro-batch 16; checkpoints/shopper_events_v1/offsets/16 existed without commits/16."
+    root_cause: "Simulated unannounced mid-batch process termination while PostgreSQL transaction for batch 16 was in flight."
+    half_written_visible: false
+    snapshots:
+      before: evidence/drill1_before_snapshot.json
+      failed: evidence/drill1_failed_snapshot.json
+      recovered: evidence/drill1_recovered_snapshot.json
+    recovery: "Followed runbook.md Section 5 without deleting checkpoints; restarted stream_events.py --query-id shopper_events_v1 --shuffle-partitions 4; Spark replayed batch 16 cleanly."
+    cleanup: "None required; PostgreSQL rolled back uncommitted batch 16 automatically."
+    reconciled: true
+    runbook_gaps: "Fixed MAILPIT_HOST flag typo (`-- env` -> `-e`) in runbook.md Section 2.3 prior to drill."
+    follow_ups:
+      - "Configure Docker restart policy (`restart: unless-stopped`) on streaming worker in production (Owner: Infrastructure / Ops)."
+      - "Keep external `jobs/freshness_check.py` running in a separate container so driver death is alerted within <= 30 s (Owner: Data Engineering)."
+    postmortem: postmortem.md
+
+  - id: INC-002
+    date: 2026-12-18
+    type: checkpoint_change
+    drill: true
+    job: jobs/stream_events.py
+    table: events, scoreboard, processed_batches, ingest_log
+    symptom: "Checkpoint-breaking stateful configuration change (--shuffle-partitions 4 -> 6) requiring a fresh checkpoint where Spark batch_id resets to 0."
+    root_cause: "Stateful Spark checkpoints lock shuffle partition configuration and cannot absorb structural state changes in place."
+    half_written_visible: false
+    snapshots:
+      before: evidence/drill2_before_snapshot.json
+      failed: none
+      recovered: evidence/drill2_after_snapshot.json
+    recovery: "Followed runbook.md Section 6: stopped shopper_events_v1, archived old checkpoint to checkpoints/archive_shopper_events_v1_drill2, started new query namespace shopper_events_v2 with fresh checkpoint; v2 re-read all 714 landed files in 73.7 s with 0 double-counting."
+    cleanup: "Old checkpoint archived safely until drill2_reconcile.json confirmed 0 anti-join and 0 scoreboard diffs."
+    reconciled: true
+    runbook_gaps: "None; batch_id=0 collision avoided cleanly via (query_id, batch_id) sentinel."
+    follow_ups:
+      - "Document archive retention window (delete archived checkpoints only after 24 h + reconcile pass) in runbook.md (Owner: Data Engineering)."
+    postmortem: postmortem.md
