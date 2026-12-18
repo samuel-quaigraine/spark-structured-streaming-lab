@@ -1,0 +1,41 @@
+# Phase 0 Setup & Baseline Environment Evidence
+Recorded: 2026-12-18T12:25:50Z
+Concurrent load: Lab 05A containers stopped (`docker compose -p distributed-batch-processing-kloudkart stop`); only idle `buildx_buildkit_default` running.
+
+## 1. Service Status (`docker compose ps`)
+NAME                                     IMAGE                   SERVICE   STATUS                    PORTS
+kloudkart_analytics                      postgres:16             db        Up (healthy)              0.0.0.0:5432->5432/tcp
+spark-structured-streaming-lab-spark-1   kloudkart-spark:4.1.3   spark     Up                        0.0.0.0:4040->4040/tcp
+
+## 2. Pinned Spark Container Resources (`docker inspect`)
+Command: docker inspect spark-structured-streaming-lab-spark-1 --format "NanoCpus={{.HostConfig.NanoCpus}} Memory={{.HostConfig.Memory}}"
+Output:  NanoCpus=2000000000 Memory=4294967296
+Command: docker compose exec -T spark printenv SPARK_DRIVER_MEMORY
+Output:  SPARK_DRIVER_MEMORY=2g
+Interpretation: 2.00 CPUs (2,000,000,000 nanocores), 4.00 GiB container memory limit (4,294,967,296 bytes), 2 GiB JVM driver heap.
+
+## 3. PostgreSQL Health & Version
+Command: docker inspect kloudkart_analytics --format "Health={{.State.Health.Status}}"
+Output:  Health=healthy
+Command: docker compose exec -T db pg_isready -U kloudkart -d kloudkart
+Output:  /var/run/postgresql:5432 - accepting connections
+Version: PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linux-gnu (database=kloudkart, user=kloudkart)
+
+## 4. Spark UI Port Check
+Command: docker compose port spark 4040
+Output:  0.0.0.0:4040 (no conflict with stopped Lab 05A)
+
+## 5. Three-Way UTC Clock Skew Measurement
+Method: Back-to-back UTC epoch-millisecond reads comparing Windows host `[DateTimeOffset]::UtcNow` midpoint `(t_before + t_after)/2` against `spark` (`date +%s%3N`) and `db` (`EXTRACT(EPOCH FROM clock_timestamp())*1000`).
+WinISO_Start : 2026-12-18T12:25:49.272Z
+SparkISO     : 2026-12-18T12:25:49.525Z | SparkMinusWin_ms = +107 ms (exec_rtt_ms = 259 ms)
+Postgres     : epoch_ms offset           | PgMinusWin_ms    = +121 ms (exec_rtt_ms = 284 ms)
+WinISO_End   : 2026-12-18T12:25:50.091Z
+Conclusion   : Host-to-container clock skew is ~+0.11 to +0.12 s (bounded within +/-0.15 s exec RTT uncertainty), which is < 0.5% of the 30 s freshness SLA.
+
+## 6. Three-Minute Smoke Generator Run (`cohort_1`) & Container Visibility
+Command: python event_generator.py --cohort cohort_1 --out ./landing --minutes 3
+Generator summary: 60 file(s), 4718 row(s) written (events_000002_20261218T122551.csv .. events_000061_20261218T122849.csv).
+Host file count      : 60
+Container file count : 60 (/opt/kloudkart/landing/events_*.csv)
+Secret & git check   : `.env`, `landing/`, `checkpoints/`, and `scratch/` verified ignored via `git check-ignore -v` and absent from `git status`.

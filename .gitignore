@@ -1,0 +1,26 @@
+# Secrets: never commit (graded, non-negotiable)
+.env
+.env.*
+!.env.example
+
+# Generated data and Spark state
+landing/
+checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Python and editors
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+scratch/
+
+# Lab instructions and agent skill folders
+context/
+.agents/
