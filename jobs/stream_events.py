@@ -25,7 +25,7 @@ from write_batch import commit_microbatch
 
 
 def _make_progress_listener(progress_path: Path, logger):
-    from pyspark.sql.streaming import StreamingQueryListener
+    from pyspark.sql.streaming import StreamingQueryListener  # type: ignore[import-not-found]
 
     class JsonlProgressListener(StreamingQueryListener):
         def onQueryStarted(self, event) -> None:
@@ -111,7 +111,7 @@ def _parse_kafka_batch(rows: list, late_threshold_s: int) -> tuple[list[ValidEve
 
 
 def _build_source_stream(spark, settings: Settings, args: argparse.Namespace, landing_dir: Path):
-    from pyspark.sql import functions as F
+    from pyspark.sql import functions as F  # type: ignore[import-not-found]
 
     if args.source == "folder":
         reader = (
@@ -139,7 +139,7 @@ def _build_source_stream(spark, settings: Settings, args: argparse.Namespace, la
 
 
 def build_and_run(settings: Settings, args: argparse.Namespace) -> int:
-    from pyspark.sql import SparkSession, functions as F
+    from pyspark.sql import SparkSession, functions as F  # type: ignore[import-not-found]
 
     query_id = args.query_id or settings.query_id
     shuffle_parts = args.shuffle_partitions or settings.shuffle_partitions

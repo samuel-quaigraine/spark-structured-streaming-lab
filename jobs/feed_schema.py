@@ -70,7 +70,7 @@ CSV_COLUMN_NAMES: tuple[str, ...] = (
 
 def spark_raw_csv_schema():
     """Return explicit Spark StructType for folder CSV source (no schema inference)."""
-    from pyspark.sql.types import StringType, StructField, StructType
+    from pyspark.sql.types import StringType, StructField, StructType  # type: ignore[import-not-found]
 
     return StructType([StructField(col_name, StringType(), True) for col_name in CSV_COLUMN_NAMES])
 

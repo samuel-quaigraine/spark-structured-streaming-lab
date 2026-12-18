@@ -1,0 +1,4 @@
+{
+  "extraPaths": ["jobs"],
+  "reportMissingModuleSource": "none"
+}
