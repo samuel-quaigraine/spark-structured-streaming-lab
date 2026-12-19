@@ -11,7 +11,7 @@ It delivers live shopper events (views, cart adds, purchases) and a per-category
 - **Freshness (≤ 30 s SLA):** Met on normal traffic and flash sales (see [latency_report.md](latency_report.md) for all headline `p50`/`p95`/`max` figures and fitted parameters $a, b, c$).
 - **Zero Double-Counting (Raw & Scoreboard):** Proven across `690` landed CSVs (`54,774` rows, including `230` re-uploaded afternoon files) with `0` anti-join differences and `0` scoreboard symmetric differences ([reconcile_report.html](reports/reconcile_report.html)).
 - **Data Quality & Revenue Protection:** Eliminated **+GHS 3,229,028.55** in unconverted pesewa (`GHp`) overstatement, quarantined `1,532` malformed rows with explicit reasons, and retained all valid late events ($\theta = 25\text{ min}$, `99.591%` coverage) for Finance parity ([data_findings.md](data_findings.md)).
-- **Architecture Verdict ("Is Spark justified?"):** Measured head-to-head against a simpler `5 s` Python polling script ([ADR-004](decisions/ADR-004-is-spark-justified-at-this-volume.md)); the simpler `5 s` poller handles today's volume (`26.3 ev/s`) through `3×` flash-sale volume (`170 ev/s`), while Spark + Redpanda ([ADR-006](decisions/ADR-006-queue-swap-redpanda.md)) is ready above `300–500 ev/s`.
+- **Architecture Verdict ("Is Spark justified?"):** Measured head-to-head against a simpler `5 s` Python polling script ([ADR-004](decisions/ADR-004-is-spark-justified-at-this-volume.md)); on `2 CPU / 4 GiB`, there is **no flip below `3,000 ev/s` (`114×` today's volume)** (`simple_poller.py` `P = 5 s` hits `p95 = 5.89 s` vs. Spark's `p95 = 26.60–27.61 s` on its submitted `cleanSource=archive` config), while Spark + Redpanda ([ADR-006](decisions/ADR-006-queue-swap-redpanda.md)) is ready if volume exceeds `3,000 ev/s` or moves to a message queue.
 - **Operations & Drills:** External freshness monitor (`jobs/freshness_check.py`) catches stopped jobs within `~17 s` past SLA without flash-sale floods; both Drill 1 (`SIGKILL` mid-batch) and Drill 2 (checkpoint-breaking upgrade) recovered with `0` lost or doubled rows ([runbook.md](runbook.md), [postmortem.md](postmortem.md)).
 
 ---
@@ -31,7 +31,7 @@ It delivers live shopper events (views, cart adds, purchases) and a per-category
    ```bash
    docker compose exec -T db psql -v ON_ERROR_STOP=1 -U kloudkart -d kloudkart < sql/schema.sql
    ```
-4. **Run the streaming pipeline** (see [PIPELINE.md](PIPELINE.md) for all modes and flags):
+4. **Run the continuous micro-batch streaming pipeline** (default trigger; `--available-now` is strictly for tests/backfills; scoreboard & late data use `event_time`, not arrival time — see [PIPELINE.md](PIPELINE.md)):
    ```bash
    docker compose exec -d spark spark-submit /opt/kloudkart/jobs/stream_events.py --query-id shopper_events_v1 --shuffle-partitions 4
    ```

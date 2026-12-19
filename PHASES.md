@@ -39,7 +39,7 @@ Efficiency: develop with short runs (`--minutes 3`); run long only to measure. G
 3. Load test steps (`math_model.md` §4) to the breaking point or the generator's ceiling.
 4. Build and time the simpler design (a polling script) at the same rates, for a fair hearing.
 
-**Done when:** 30 s shown held (or honestly missed) at today's rate, with the breaking point and flip volume known. **Status:** done (2026-12-18; Spark normal `p95=11.65 s`, flash `p95=0.70 s`, breaks at `170 ev/s` `slope=+5.66 s/min` without archiving; `P=5 s` poller holds `p95=4.90 s` at `170 ev/s`; see `latency_report.md` & `reports/latency_report.html`)
+**Done when:** 30 s shown held (or honestly missed) at today's rate, with the breaking point and flip volume known. **Status:** done (2026-12-19; Spark normal `p95=11.65 s`, flash `p95=0.70 s`, submitted `cleanSource=archive` holds through `3,000 ev/s` `p95=26.60–27.61 s` and `90-min` soak `p95=8.40 s`, `slope=+0.018 s/min`; `P=5 s` poller holds `p95=4.90 s` at `170 ev/s` and `5.89 s` at `3,000 ev/s` — no flip below `3,000 ev/s`; see `latency_report.md` & `reports/latency_report.html`)
 
 ## Phase 4: Freshness alert
 **Graded under:** 6 Alert.
@@ -47,7 +47,7 @@ Efficiency: develop with short runs (`--minutes 3`); run long only to measure. G
 2. Deliver to Mailpit (`--profile alerts`). Show it firing (pause the job) and clearing; no flood during a flash-sale run.
 3. Write who acts on it and their first step (into `runbook.md`).
 
-**Done when:** firing and clearing captured, with the parameters defended. **Status:** done (2026-12-18; `0` flash-sale alerts, `[ALERT]` fired `17.2 s` past SLA, `1` email across outage, `[RESOLVED]` on resume; see `evidence/phase4_mailpit_evidence.json` & `decisions/ADR-005-freshness-alert-hysteresis.md`)
+**Done when:** firing and clearing captured, with the parameters defended. **Status:** done (2026-12-19; `0` alerts during `90-min` soak + flash sale; forced pause `[ALERT]` `20:42:01Z` -> `[RESOLVED]` `20:43:11Z`; see `evidence/soak_90m_summary.json` & `decisions/ADR-005-freshness-alert-hysteresis.md`)
 
 ## Phase 5: Drills (ready as soon as Phase 2 works; they're unannounced)
 **Graded under:** 7 Operate.

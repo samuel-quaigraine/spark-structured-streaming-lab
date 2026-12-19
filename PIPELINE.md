@@ -34,8 +34,8 @@ flowchart LR
 | [jobs/feed_schema.py](jobs/feed_schema.py) | Defines the explicit 14-column Spark CSV `StructType` and `validate_fields()`. | Zero schema inference; handles headerless files (`H4`), `ab_variant` (`H6`), `GHp ÷ 100` (`H9`), 4 UTC timestamp formats, 11 event spellings, 9 category spellings, and strict quarantine rules. |
 | [jobs/sql_queries.py](jobs/sql_queries.py) | Holds parameterized SQL CTEs for staging `COPY`, `events` + `scoreboard` upsert, duplicate classification, and reconciliation proofs. | Single-expression CTEs; no `SELECT *`. |
 | [jobs/write_batch.py](jobs/write_batch.py) | Executes `commit_microbatch()` inside **one PostgreSQL transaction** (`bulk` `COPY` default, or `row_loop` toggle for A/B benchmarks). | Atomic commit or full rollback across all 6 tables. |
-| [jobs/stream_events.py](jobs/stream_events.py) | Continuous Spark Structured Streaming job supporting `--source folder` and `--source kafka`, `StreamingQueryListener` JSONL metrics, and H5 partial-copy settle check. | Sets `spark.sql.shuffle.partitions` (`4` default) **before** creating the checkpoint. |
-| [jobs/simple_poller.py](jobs/simple_poller.py) | Fair-hearing non-Spark comparator sharing `feed_schema.py` and `write_batch.py`. | Proves `P = 60 s` fails `≤ 30 s` while `P = 5 s` clears `170 ev/s` at `p95 = 4.90 s`. |
+| [jobs/stream_events.py](jobs/stream_events.py) | Continuous micro-batch streaming job (default trigger; `--available-now` only for tests/backfills) supporting `--source folder` and `--source kafka`, `StreamingQueryListener` JSONL metrics, and H5 partial-copy settle check. | Sets `spark.sql.shuffle.partitions` (`4` default) **before** creating the checkpoint. |
+| [jobs/simple_poller.py](jobs/simple_poller.py) | Fair-hearing non-Spark comparator sharing `feed_schema.py` and `write_batch.py`. | Proves `P = 60 s` fails `≤ 30 s` while `P = 5 s` clears `170 ev/s` (`p95 = 4.90 s`) through `3,000 ev/s` (`p95 = 5.89 s`). |
 | [jobs/reconcile_feed.py](jobs/reconcile_feed.py) | Runs the three correctness proofs and writes [reports/reconcile_report.html](reports/reconcile_report.html). | Left anti-join (`events ∪ duplicate_events ∪ quarantine`), `scoreboard ≡ GROUP BY events`, and UTC daily Finance totals. |
 | [jobs/drill_tools.py](jobs/drill_tools.py) | Inspects Spark checkpoint `offsets/` vs `commits/` and computes deterministic DB MD5 fingerprints. | Identifies in-flight batch `N` during Drill 1 and verifies Drill 2 switch-overs. |
 | [jobs/freshness_check.py](jobs/freshness_check.py) | External monitor polling `now - oldest uncommitted landed_at` every `c = 10 s`. | Catches dead Spark processes; fires at `k = 2` breaches, repeats every `R = 15 min`, clears at `m = 2` healthy checks. |
@@ -55,7 +55,7 @@ Every micro-batch executes inside a single `psycopg` transaction in `jobs/write_
 3. **Raw events & scoreboard (`events`, `scoreboard`):**
    - Valid candidates stream via `COPY FROM STDIN` into `TEMP TABLE staging_events ON COMMIT DROP`.
    - `INSERT INTO events ... ON CONFLICT (event_id) DO NOTHING RETURNING ...` keeps **first-seen** payloads (`ADR-002`) with an unbounded deduplication horizon.
-   - `scoreboard` upserts aggregate **only the rows returned by `RETURNING`** (`Δ = |B \ S|`), so re-uploaded files (`--replay`) produce `Δ = 0` on both `events` and `scoreboard`.
+   - `scoreboard` upserts aggregate **only the rows returned by `RETURNING`** (`Δ = |B \ S|`), bucketed by **`event_time`** (`date_trunc('minute', event_time)`), and late-data classification (`is_late_beyond_theta`, $\theta = 25\text{ min}$) is also evaluated on **`event_time`**, not arrival time—so re-uploaded files (`--replay`) produce `Δ = 0` on both `events` and `scoreboard`.
 4. **Freshness ledger (`ingest_log`):** Records `landed_at` (`_metadata.file_modification_time` in folder mode; Kafka message `CreateTime` in queue mode) and end-of-transaction `committed_at = clock_timestamp()`.
 5. **Operational audit (`pipeline_runs`):** Logs run IDs, row counts, and status for `reconcile_feed.py`.
 
@@ -77,7 +77,7 @@ docker compose exec -T db psql -v ON_ERROR_STOP=1 -U kloudkart -d kloudkart < sq
 
 ### 4.2 Run Spark Structured Streaming (Folder Mode)
 ```bash
-# Standard continuous run (shuffle partitions locked to 4 before checkpoint creation)
+# Standard continuous micro-batch run (default trigger; --available-now is only for tests/backfills; shuffle partitions locked to 4 before checkpoint creation)
 MSYS_NO_PATHCONV=1 docker compose exec -d spark \
   spark-submit /opt/kloudkart/jobs/stream_events.py \
   --query-id shopper_events_v1 --shuffle-partitions 4
