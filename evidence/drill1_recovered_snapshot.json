@@ -1,13 +1,13 @@
 {
-  "captured_at_utc": "2026-12-18T17:51:43.497630+00:00",
+  "captured_at_utc": "2026-12-19T20:49:08.657279+00:00",
   "query_id": "shopper_events_v1",
   "checkpoint": {
     "checkpoint_dir": "/opt/kloudkart/checkpoints/shopper_events_v1",
     "exists": true,
-    "latest_offset_batch": 16,
-    "latest_commit_batch": 16,
-    "offset_count": 17,
-    "commit_count": 17,
+    "latest_offset_batch": 3,
+    "latest_commit_batch": 3,
+    "offset_count": 4,
+    "commit_count": 4,
     "inflight_uncommitted_batches": [],
     "inflight_offset_preview": {}
   },
@@ -18,54 +18,45 @@
     "scoreboard_total_events": "33038",
     "scoreboard_revenue_ghs": "2029934.45",
     "scoreboard_md5": "6f72e431700a888cce79e6ffc43cadb4",
-    "quarantine_count": 1645,
-    "duplicate_count": 23695,
-    "ingest_files_count": 711,
+    "quarantine_count": 1653,
+    "duplicate_count": 23950,
+    "ingest_files_count": 714,
     "recent_processed_batches": [
       {
-        "batch_id": 16,
-        "files": 3,
-        "in": 263,
-        "ins": 0,
-        "dup": 255,
-        "qua": 8,
-        "committed_at": "2026-12-18 17:51:41.589937+00"
+        "batch_id": 3,
+        "files": 114,
+        "in": 10959,
+        "ins": 2586,
+        "dup": 8055,
+        "qua": 318,
+        "committed_at": "2026-12-19 20:49:08.019038+00"
       },
       {
-        "batch_id": 15,
-        "files": 3,
-        "in": 263,
-        "ins": 0,
-        "dup": 255,
-        "qua": 8,
-        "committed_at": "2026-12-18 17:50:29.260517+00"
+        "batch_id": 2,
+        "files": 200,
+        "in": 15988,
+        "ins": 4511,
+        "dup": 11042,
+        "qua": 435,
+        "committed_at": "2026-12-19 20:49:03.249477+00"
       },
       {
-        "batch_id": 14,
-        "files": 2,
-        "in": 440,
-        "ins": 363,
-        "dup": 61,
-        "qua": 16,
-        "committed_at": "2026-12-18 17:48:43.12759+00"
+        "batch_id": 1,
+        "files": 200,
+        "in": 15859,
+        "ins": 15268,
+        "dup": 179,
+        "qua": 412,
+        "committed_at": "2026-12-19 20:48:56.505127+00"
       },
       {
-        "batch_id": 13,
-        "files": 1,
-        "in": 233,
-        "ins": 206,
-        "dup": 22,
-        "qua": 5,
-        "committed_at": "2026-12-18 17:48:38.717494+00"
-      },
-      {
-        "batch_id": 12,
-        "files": 2,
-        "in": 406,
-        "ins": 346,
-        "dup": 46,
-        "qua": 14,
-        "committed_at": "2026-12-18 17:48:34.415084+00"
+        "batch_id": 0,
+        "files": 200,
+        "in": 15835,
+        "ins": 10673,
+        "dup": 4674,
+        "qua": 488,
+        "committed_at": "2026-12-19 20:48:48.91058+00"
       }
     ]
   }

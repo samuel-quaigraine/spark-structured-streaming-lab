@@ -1,6 +1,6 @@
 # Kloud Kart Live Shopper Pipeline — On-Call Operations Runbook
 
-This runbook is written for an on-call engineer who has never read the pipeline source code. Every command runs from the repository root (`spark-structured-streaming-lab/`). On Windows Git Bash (`UCRT64` / `MINGW64`), prefix container paths starting with `/opt/...` using `MSYS_NO_PATHCONV=1` as shown below.
+This runbook is written for an on-call engineer who has never read the pipeline source code. Every command runs from the repository root (`spark-structured-streaming-lab/`). On **Windows Git Bash (`UCRT64` / `MINGW64`)**, prefix container paths starting with `/opt/...` using `MSYS_NO_PATHCONV=1` as shown below. On **Windows PowerShell**, omit `MSYS_NO_PATHCONV=1` and put each multi-line `\` command on a single line (or use `` ` ``).
 
 **Zero-secret rule:** Passwords live only in `.env` (never committed). Never pass `PGPASSWORD` on a command line or paste `.env` into tickets or logs.
 
@@ -26,7 +26,8 @@ docker compose --profile alerts up -d
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U kloudkart -d kloudkart < sql/schema.sql
 ```
 
-### 2.2 Start the streaming pipeline
+### 2.2 Start the streaming pipeline (continuous micro-batch mode)
+Starts `stream_events.py` with its **default continuous trigger** (do **not** pass `--available-now` in production; `--available-now` is strictly for one-shot tests and historical backfills):
 ```bash
 MSYS_NO_PATHCONV=1 docker compose exec -d spark \
   spark-submit /opt/kloudkart/jobs/stream_events.py \
@@ -52,7 +53,7 @@ MSYS_NO_PATHCONV=1 docker compose exec spark sh -c 'pkill -TERM -f "stream_event
 ```
 Wait 5 seconds and confirm no `stream_events.py` process remains:
 ```bash
-MSYS_NO_PATHCONV=1 docker compose exec spark sh -c 'pgrep -af "stream_events.py" || echo "stopped"'
+MSYS_NO_PATHCONV=1 docker compose exec spark sh -c 'pgrep -af "[s]tream_events.py" || echo "stopped"'
 ```
 To pause the entire Docker stack without losing database volumes:
 ```bash
@@ -69,7 +70,7 @@ Run these three read-only checks:
 ```bash
 # 1. Container & driver process check
 docker compose ps
-MSYS_NO_PATHCONV=1 docker compose exec spark sh -c 'pgrep -af "stream_events.py" || echo "NO_DRIVER_RUNNING"'
+MSYS_NO_PATHCONV=1 docker compose exec spark sh -c 'pgrep -af "[s]tream_events.py" || echo "NO_DRIVER_RUNNING"'
 
 # 2. Checkpoint & database snapshot (shows in-flight uncommitted batches and recent commits)
 MSYS_NO_PATHCONV=1 docker compose exec spark python3 /opt/kloudkart/jobs/drill_tools.py --query-id shopper_events_v1
@@ -113,7 +114,7 @@ MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
      --out /opt/kloudkart/checkpoints/drill1_failed_snapshot.json
    cp checkpoints/drill1_failed_snapshot.json evidence/drill1_failed_snapshot.json
    ```
-   - Read `checkpoint.inflight_uncommitted_batches` in the output: batch `N` has `offsets/N` without `commits/N`.
+   - Read `checkpoint.inflight_uncommitted_batches` in the output: batch `N` has `offsets/N` without `commits/N`. (If `inflight_uncommitted_batches` is `[]` while `freshness_check.py` reports `backlog > 0`, the driver died between batches or before writing `offsets/0`; restarting with the same `--query-id` picks up all uncommitted files cleanly.)
    - Read `database.recent_processed_batches`:
      - If batch `N` is **absent**, PostgreSQL automatically rolled back the interrupted transaction (zero half-written rows visible).
      - If batch `N` is **present**, PostgreSQL committed right before Spark wrote `commits/N`; on restart, the `(query_id, batch_id)` sentinel in `processed_batches` will skip re-executing batch `N` cleanly.
@@ -124,8 +125,13 @@ MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
      --query-id shopper_events_v1 \
      --shuffle-partitions 4
    ```
-4. **Verify recovery and run all three reconciliation proofs (`0` differences required):**
+4. **Wait for backlog drain (`backlog=0`), then verify recovery and run all three reconciliation proofs (`0` differences required):**
+   *(Default `--max-files-per-trigger` is `200` files/batch, so allow ~10–20 s for Spark JVM startup and catch-up before running `reconcile_feed.py`—reconciling while `backlog > 0` fails Proof 1.)*
    ```bash
+   # Poll until backlog=0 (and staleness_s=0.00):
+   MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
+     python3 /opt/kloudkart/jobs/freshness_check.py --max-checks 1 --dry-run
+
    MSYS_NO_PATHCONV=1 docker compose exec spark \
      python3 /opt/kloudkart/jobs/drill_tools.py \
      --query-id shopper_events_v1 \

@@ -1,29 +1,29 @@
 {
-  "run_id": "reconcile-c23e45f6d9",
-  "timestamp_utc": "2026-12-18T17:51:47.914208+00:00",
+  "run_id": "reconcile-a29a8e1fbc",
+  "timestamp_utc": "2026-12-19T20:49:57.316517+00:00",
   "all_proofs_passed": true,
   "verdict": "Raw: yes. Scoreboard: yes. Reason: anti-join missing=0, extra=0, scoreboard_symmetric_diff=0.",
   "proof1_feed_to_tables": {
     "passed": true,
-    "landed_file_rows": 58378,
+    "landed_file_rows": 58641,
     "events_inserted": 33038,
-    "duplicates_rejected": 23695,
+    "duplicates_rejected": 23950,
     "duplicates_by_reason": {
       "cross_file_replay": 17716,
-      "resent_id_different_payload": 5618,
+      "resent_id_different_payload": 5873,
       "same_file_repeat": 361
     },
-    "quarantined": 1645,
+    "quarantined": 1653,
     "quarantined_by_reason": {
       "bad_event_time": 163,
-      "bad_price_string": 352,
-      "blank_session_id": 243,
-      "missing_product_id": 246,
-      "non_positive_quantity": 320,
+      "bad_price_string": 355,
+      "blank_session_id": 245,
+      "missing_product_id": 248,
+      "non_positive_quantity": 321,
       "truncated_row": 148,
       "unknown_product_id": 173
     },
-    "sum_table_outcomes": 58378,
+    "sum_table_outcomes": 58641,
     "anti_join_missing_in_db": 0,
     "anti_join_extra_in_db": 0,
     "missing_samples": []

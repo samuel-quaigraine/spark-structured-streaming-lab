@@ -1,80 +1,26 @@
 {
-  "captured_at_utc": "2026-12-18T17:51:19.434697+00:00",
+  "captured_at_utc": "2026-12-19T20:47:55.074339+00:00",
   "query_id": "shopper_events_v1",
   "checkpoint": {
     "checkpoint_dir": "/opt/kloudkart/checkpoints/shopper_events_v1",
     "exists": true,
-    "latest_offset_batch": 16,
-    "latest_commit_batch": 15,
-    "offset_count": 17,
-    "commit_count": 16,
-    "inflight_uncommitted_batches": [
-      16
-    ],
-    "inflight_offset_preview": {
-      "16": [
-        "v1",
-        "{\"batchWatermarkMs\":0,\"batchTimestampMs\":1797616275047,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.stateStore.encodingFormat\":\"unsaferow\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"4\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\"}}",
-        "{\"logOffset\":16}"
-      ]
-    }
+    "latest_offset_batch": null,
+    "latest_commit_batch": null,
+    "offset_count": 0,
+    "commit_count": 0,
+    "inflight_uncommitted_batches": [],
+    "inflight_offset_preview": {}
   },
   "database": {
-    "events_count": 33038,
-    "events_md5": "83acb403a2515daa30ff0b3c1d84aee9",
-    "scoreboard_rows": 633,
-    "scoreboard_total_events": "33038",
-    "scoreboard_revenue_ghs": "2029934.45",
-    "scoreboard_md5": "6f72e431700a888cce79e6ffc43cadb4",
-    "quarantine_count": 1637,
-    "duplicate_count": 23440,
-    "ingest_files_count": 708,
-    "recent_processed_batches": [
-      {
-        "batch_id": 15,
-        "files": 3,
-        "in": 263,
-        "ins": 0,
-        "dup": 255,
-        "qua": 8,
-        "committed_at": "2026-12-18 17:50:29.260517+00"
-      },
-      {
-        "batch_id": 14,
-        "files": 2,
-        "in": 440,
-        "ins": 363,
-        "dup": 61,
-        "qua": 16,
-        "committed_at": "2026-12-18 17:48:43.12759+00"
-      },
-      {
-        "batch_id": 13,
-        "files": 1,
-        "in": 233,
-        "ins": 206,
-        "dup": 22,
-        "qua": 5,
-        "committed_at": "2026-12-18 17:48:38.717494+00"
-      },
-      {
-        "batch_id": 12,
-        "files": 2,
-        "in": 406,
-        "ins": 346,
-        "dup": 46,
-        "qua": 14,
-        "committed_at": "2026-12-18 17:48:34.415084+00"
-      },
-      {
-        "batch_id": 11,
-        "files": 1,
-        "in": 160,
-        "ins": 126,
-        "dup": 29,
-        "qua": 5,
-        "committed_at": "2026-12-18 17:48:30.58678+00"
-      }
-    ]
+    "events_count": 0,
+    "events_md5": "empty",
+    "scoreboard_rows": 0,
+    "scoreboard_total_events": "0",
+    "scoreboard_revenue_ghs": "0",
+    "scoreboard_md5": "empty",
+    "quarantine_count": 0,
+    "duplicate_count": 0,
+    "ingest_files_count": 0,
+    "recent_processed_batches": []
   }
 }
