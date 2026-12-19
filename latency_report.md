@@ -34,6 +34,7 @@ All runs below executed on **`2 CPU / 4 GiB` (`2 GiB` driver)** with **Lab 05A s
 | `spark_submitted_1500eps` | **Spark 4.1.3 Submitted** (`p=4`, `docker_linux`, `cleanSource=archive`) | `1,500.0` | `1,500.0` | `1,456.9` | `6.64 s` | `11.85 s` | `15.76 s` | `+1.914` | **Yes** |
 | `spark_submitted_3000eps` | **Spark 4.1.3 Submitted** (`p=4`, `docker_linux`, `cleanSource=archive`) | `3,000.0` | `3,000.0` | `2,888.8` | `22.13 s` | `26.60 s` | `28.20 s` | `-1.572` | **Yes** |
 | `spark_submitted_longhold_3000eps` | **Spark 4.1.3 Submitted** (`8-min hold`, `17,806` files, `1,440,035` rows) | `3,000.0` | `3,000.0` | `2,933.3` | `15.85 s` | `27.61 s` | `30.61 s` | `-2.055` | **Yes** (`p95 ≤ 30 s`) |
+| `soak_90min_with_flash` | **Spark 4.1.3 Submitted** (`90-min soak` + `10-min --flash-sale`, `1,797` archived) | `~26.3` | `30.0` | `30.0` | `6.11 s` | `8.40 s` | `30.35 s` | `+0.018` | **Yes** (`0` alerts) |
 | `poller_P60s_normal` | Simpler Poller (`P = 60 s`, in-Docker Linux) | `26.3` | `26.5` | `22.2` | `35.31 s` | `59.19 s` | `59.52 s` | `-2.544` | **No** (fails by design) |
 | `poller_P5s_normal` | Simpler Poller (`P = 5 s`, in-Docker Linux) | `26.3` | `26.1` | `26.3` | `2.83 s` | `4.96 s` | `5.11 s` | `+0.136` | **Yes** |
 | `poller_P5s_flash` | Simpler Poller (`P = 5 s`, in-Docker Linux) | `57.0` | `63.7` | `64.3` | `2.77 s` | `4.96 s` | `5.03 s` | `+0.073` | **Yes** |
@@ -49,6 +50,16 @@ All runs below executed on **`2 CPU / 4 GiB` (`2 GiB` driver)** with **Lab 05A s
 - **Model prediction check ($\lambda^* \approx 3,683\text{ ev/s}$): HELD.** From `flash_sale_5min` ($a = 0.648\text{ s}$, $b = 0.260\text{ ms/row}$), the model predicted $\lambda^* = (1 - 2a/30)/b \approx 3,683\text{ ev/s}$. On the submitted config (`cleanSource=archive`), Spark sustained `340`, `700`, `1,500`, and **`3,000 ev/s`** (`11,116` files / `900,010` rows in `5 min`, `p95 = 26.60 s`, `slope = -1.57 s/min`; `8-min hold`: `17,806` files / `1,440,035` rows, **`p95 = 27.61 s`**, `slope = -2.05 s/min`, fitted $a = 1.57\text{–}1.85\text{ s}$, $b = 0.214\text{–}0.218\text{ ms/row}$, $c \approx 0.0\text{ ms/file}$, yielding $\lambda^* = 4,089\text{–}4,116\text{ ev/s}$). Because `3,000 ev/s` sits just below $\lambda^* \approx 3,683\text{–}4,116\text{ ev/s}$ while `p95 = 27.61 s` approaches the `30 s` ceiling, Spark held all the way to the `3,000 ev/s` top test step without hitting a breaking failure or generator ceiling!
 - **Simpler Polling Script (`jobs/simple_poller.py`, `P = 5 s`, `in-Docker Linux`):**
   - Across `normal` → `3,000 ev/s`: **$a_{\text{script}} = 0.039\text{–}0.083\text{ s}$**, **$b_{\text{script}} = 0.066\text{–}0.078\text{ ms/row}$** at high rates, and **$c_{\text{script}} = 0.008\text{–}0.018\text{ ms/file}$**, sustaining **`p95 = 5.89 s`** (`max = 6.39 s`, `slope = +0.039 s/min`) at `3,000 ev/s` (`900,010` rows) with fitted $\lambda^*_{\text{script}} \approx 13,527\text{ ev/s}$.
+
+### 90-Minute Soak & Freshness Alert Verification (`2 CPU / 4 GiB`, Lab 05A stopped)
+
+- **Soak stability (`19:10:56Z–20:41:00Z`, `1,798` files / `162,062` rows, `1,797` files archived):** `p50 = 6.11 s`, **`p95 = 8.40 s`**, `max = 30.35 s` (single-file flash-sale spike), and **`slope = +0.018 s/min`** (`≈ 0`), confirming zero directory-growth drift over `90 minutes` (`evidence/soak_90m_v1_metrics.json`).
+- **Flash-sale alert suppression (`19:50:57Z–20:00:59Z`):** `jobs/freshness_check.py` (`c = 10 s, k = 2, m = 2, R = 15 min`) logged **`0` alerts** during the `10-minute` `--flash-sale` window and **`0` alerts** across the entire `90-minute` soak (confirmed by both checker JSONL and Mailpit inbox count).
+- **Forced breach fire & clear (`evidence/soak_90m_summary.json`):**
+  - Spark paused at `2026-12-19T20:41:13.69Z`.
+  - `[ALERT]` fired at `2026-12-19T20:42:01.04Z` (Mailpit `20:42:01.86Z`): `44.74 s` staleness (`3` uncommitted files, `k = 2`), `1` email sent (suppressed from repeating by `R = 15 min`).
+  - Spark resumed at `2026-12-19T20:42:23.88Z`.
+  - `[RESOLVED]` cleared at `2026-12-19T20:43:11.35Z` (Mailpit `20:43:11.46Z`): `0.00 s` staleness (`0` uncommitted files, `m = 2`).
 
 ## Before / after
 

@@ -1,0 +1,25 @@
+{
+  "soak_start_utc": "2026-12-19T19:10:56.227106+00:00",
+  "flash_start_utc": "2026-12-19T19:50:57.388441+00:00",
+  "flash_end_utc": "2026-12-19T20:00:59.189196+00:00",
+  "soak_end_utc": "2026-12-19T20:41:00.532437+00:00",
+  "files_archived": 1797,
+  "files_remaining_in_landing": 1,
+  "emails_during_flash_sale": 0,
+  "emails_during_entire_90m_soak": 0,
+  "breach_paused_at_utc": "2026-12-19T20:41:13.690665+00:00",
+  "alert_fired_at_utc": "2026-12-19T20:42:01.856682+00:00",
+  "emails_during_22s_sustained_outage": 1,
+  "resumed_at_utc": "2026-12-19T20:42:23.876896+00:00",
+  "alert_cleared_at_utc": "2026-12-19T20:43:11.459361+00:00",
+  "messages": [
+    {
+      "subject": "[RESOLVED] Kloud Kart Shopper Feed Fresh (0.0s <= 30s)",
+      "text": "Time (UTC)          : 2026-12-19T20:43:11.349305+00:00\r\nCurrent Staleness   : 0.00 s\r\nUncommitted Backlog : 0 file(s)\r\nCleared after m=2 consecutive healthy checks.\r\n"
+    },
+    {
+      "subject": "[ALERT] Kloud Kart Shopper Feed Stale (44.7s > 30s)",
+      "text": "Time (UTC)          : 2026-12-19T20:42:01.044398+00:00\r\nStaleness           : 44.74 s (SLA: <= 30 s)\r\nOldest Uncommitted  : events_001803_20261219T204116.csv\r\nUncommitted Backlog : 3 file(s)\r\nConsecutive Breaches: 2 (c=10.0s, k=2)\r\n\r\nWho acts: On-Call Data / Operations Engineer.\r\nFirst step (runbook.md \u00a74): Run `docker compose ps` and `python jobs/drill_tools.py` to check if `spark` stopped or has an uncommitted batch.\r\n"
+    }
+  ]
+}
