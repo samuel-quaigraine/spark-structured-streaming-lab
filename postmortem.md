@@ -9,9 +9,9 @@
 
 ## Summary
 
-During an unannounced reliability drill (`Drill 1`), the `stream_events.py` streaming process (`query_id = shopper_events_v1`) was terminated abruptly with `SIGKILL` (`kill -9`) while PostgreSQL transaction `batch_id = 16` was actively in flight. Because all database updates run inside a single atomic PostgreSQL transaction and the checkpoint retained uncommitted `offsets/16` without `commits/16`, zero half-written data was ever visible to analysts. Following `runbook.md` Section 5 cold restored full streaming operation in `~24 seconds` (`17:51:19Z → 17:51:43Z`), and three-proof reconciliation (`evidence/drill1_reconcile.json`) confirmed **0 lost rows and 0 doubled events or cedis**.
+During a planned failure-recovery rehearsal (`Drill 1` rehearsal), the `stream_events.py` streaming process (`query_id = shopper_events_v1`) was terminated abruptly with `SIGKILL` (`kill -9`) while PostgreSQL transaction `batch_id = 16` was actively in flight. Because all database updates run inside a single atomic PostgreSQL transaction and the checkpoint retained uncommitted `offsets/16` without `commits/16`, zero half-written data was ever visible to analysts. Following `runbook.md` Section 5 cold restored full streaming operation in `~24 seconds` (`17:51:19Z → 17:51:43Z`), and three-proof reconciliation (`evidence/drill1_reconcile.json`) confirmed **0 lost rows and 0 doubled events or cedis**.
 
-*(Separately, `Drill 2` tested a checkpoint-breaking upgrade from `shopper_events_v1` to `shopper_events_v2` across `714` landed files in `73.7 s`, confirming zero gaps and zero `batch_id = 0` sentinel collisions in `evidence/drill2_reconcile.json`.)*
+*(Separately, our `Drill 2` rehearsal tested a checkpoint-breaking upgrade from `shopper_events_v1` to `shopper_events_v2` across `714` landed files in `73.7 s`, confirming zero gaps and zero `batch_id = 0` sentinel collisions in `evidence/drill2_reconcile.json`.)*
 
 ---
 

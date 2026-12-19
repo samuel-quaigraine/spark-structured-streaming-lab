@@ -27,7 +27,7 @@
 
 ## What I recommend
 
-1. **Keep the current ordinary server (`2 CPUs / 4 GiB` memory)—do not buy cloud servers or a third-party dashboard.** At today's traffic (`26.3 events/s`), flash-sale traffic (`~61–64 events/s`), and projected **3× growth plus a flash sale (`170 events/s`)**, the lightweight 5-second folder reader finishes `95%` of files in **`4.90 seconds`** (6× faster than your 30-second limit) and uses minimal memory. You do **not** need the heavy big-data engine unless traffic grows past **`300–500 events/s`** (more than **11× today's volume**), at which point we can switch it on in minutes without changing your database.
+1. **Keep the current ordinary server (`2 CPUs / 4 GiB` memory)—do not buy cloud servers or a third-party dashboard.** At today's traffic (`26.3 events/s`), flash-sale traffic (`~61–64 events/s`), `3×` growth plus a flash sale (`170 events/s`), and even **`3,000 events/s` (`114×` today's volume)**, the lightweight 5-second folder reader finishes `95%` of files in **`4.90 to 5.89 seconds`** (more than 5× faster than your 30-second limit) and uses minimal memory. You do **not** need the heavy big-data engine anywhere below **`3,000 events/s`**; if traffic ever grows beyond that or we switch to a message queue, we can turn on the heavy engine in minutes without changing your database.
 2. **Adopt the new cart-abandonment promotion alert (`improvement.md`) before the fashion sale:** It watches each category's rolling 15-minute cart-to-checkout ratio and alerts you within 15 minutes when shoppers load carts without buying—catching an under-sized discount in time to adjust it during the two-hour sale rather than reading about it next morning.
 3. **Ask the web team to fix the pesewa currency mix and broken price strings upstream**, and schedule a 5-minute check against Finance's payment-gateway totals during week 1 of the trial.
 
@@ -35,4 +35,4 @@
 
 - **Running a 1-minute folder check** as originally suggested: `95%` of files took up to `59.19 s`, which breaks your 30-second promise on more than half of all files.
 - **Unarchived file accumulation on shared office folders:** Leaving thousands of old files in the active drop folder slows scanning linearly; archiving processed files (while keeping them for audit) is mandatory.
-- **Traffic above `300–500 events/s` on a single small server** without moving to the heavy live-processing engine or a message queue.
+- **Traffic above `3,000 events/s` on a single small server** without moving to the heavy live-processing engine or a message queue.
