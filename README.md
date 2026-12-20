@@ -83,7 +83,8 @@ It delivers live shopper events (views, cart adds, purchases) and a per-category
 │   ├── drill_tools.py                     # Checkpoint offsets/commits & DB fingerprint snapshots
 │   ├── freshness_check.py                 # External uncommitted-file staleness monitor & alerter
 │   ├── load_test.py                       # Freshness quantiles and D(n) = a + b*n + c*N(t) fitter
-│   └── cart_drop_alert.py                 # Rolling cart-to-purchase conversion drop detector
+│   ├── cart_drop_alert.py                 # Rolling cart-to-purchase conversion drop detector
+│   └── bench/                             # Reproducible profiling, A/B, load, soak, and HTML scripts
 ├── tests/
 │   └── test_feed_schema.py                # Unit tests for parsing, quarantine, late flag, and alerts
 ├── decisions/
