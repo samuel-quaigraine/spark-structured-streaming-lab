@@ -15,7 +15,6 @@ import sys
 import time
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from config import Settings, get_logger, load_settings
 from feed_schema import (
     CSV_COLUMN_NAMES, QuarantinedRow, ValidEvent, is_header_fields,

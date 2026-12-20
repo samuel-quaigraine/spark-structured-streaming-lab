@@ -15,7 +15,6 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "jobs"))
 
 from cart_drop_alert import CategoryFunnelRow, evaluate_cart_conversion
 from feed_schema import QuarantinedRow, ValidEvent, is_header_fields, validate_fields

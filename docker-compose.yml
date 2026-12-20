@@ -69,6 +69,7 @@ services:
       KAFKA_BOOTSTRAP: redpanda:9092
       SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-2g}
       PYSPARK_PYTHON: python3
+      PYTHONPATH: /opt/kloudkart/jobs
     # LANDING_DIR and CHECKPOINT_DIR are folders on your machine by default.
     # On Windows and macOS, Docker Desktop's shared folders are much slower
     # than a Linux filesystem, and listing a folder that keeps growing gets

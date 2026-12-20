@@ -42,7 +42,7 @@ It delivers live shopper events (views, cart adds, purchases) and a per-category
    ```
 6. **Run the automated unit test suite:**
    ```bash
-   python -m unittest discover -s tests -v
+   PYTHONPATH=jobs python -m unittest discover -s tests -v
    ```
 
 ---

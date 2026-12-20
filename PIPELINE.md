@@ -128,7 +128,7 @@ MSYS_NO_PATHCONV=1 docker compose exec -T -e MAILPIT_HOST=mailpit spark \
   python3 /opt/kloudkart/jobs/cart_drop_alert.py --window-minutes 15 --min-carts 10
 
 # Run unit tests
-python -m unittest discover -s tests -v
+PYTHONPATH=jobs python -m unittest discover -s tests -v
 ```
 
 For step-by-step on-call recovery procedures (Drill 1 mid-batch `SIGKILL`, Drill 2 checkpoint-breaking upgrade, and checkpoint deletion rules), see [runbook.md](runbook.md).

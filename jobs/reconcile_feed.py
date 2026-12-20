@@ -16,7 +16,6 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from config import Settings, connect_db, get_logger, load_settings, new_run_id
 from feed_schema import is_header_fields, parse_csv_line
