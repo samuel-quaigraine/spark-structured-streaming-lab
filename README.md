@@ -103,5 +103,16 @@ It delivers live shopper events (views, cart adds, purchases) and a per-category
 │   ├── reconcile_report.html              # Visual three-proof reconciliation output
 │   └── latency_report.html                # Visual drift curve, A/B tuning, and load test tables
 ├── evidence/                              # Raw JSON, CSV, and text outputs backing every claim
-└── references/                            # Reference papers and textbook excerpts
+└── logs/                                  # Git-ignored mounted pipeline log folder (runtime)
 ```
+
+---
+
+## Known Limits
+
+Only open, unresolved limits are listed below (resolved operational issues are logged in [knowledge/incidents.yaml](knowledge/incidents.yaml)):
+
+- **External payment-processor check pending:** `27` quarantined purchase rows (`~GHS 59,094` at average order value) and `67` conflicting `event_id` payloads (`+GHS 2,702.68` difference) require Finance's payment-processor settlement report to confirm real customer charges ([phase1_profile_before_replay.json](evidence/phase1_profile_before_replay.json), [client_memo.md](client_memo.md)).
+- **Single-machine PostgreSQL writer ceiling:** On `2 CPU / 4 GiB`, `simple_poller.py` (`P = 5 s`) breaks at `12,000 ev/s` (`9,837.6 ev/s` processed) and single-node Spark breaks at `4,000 ev/s` (`3,000.0 ev/s` processed) ([phase3_break_summary.json](evidence/phase3_break_summary.json), [latency_report.md](latency_report.md)).
+- **No built-in archive rotation in `simple_poller.py`:** Unlike Spark's `cleanSource=archive`, `simple_poller.py` requires periodic folder archiving to avoid linear listing drift ([ADR-004](decisions/ADR-004-is-spark-justified-at-this-volume.md), [measurements.csv](evidence/measurements.csv)).
+- **Simulator traffic & staged queue cutover:** All benchmarks used `event_generator.py` rather than live storefront traffic, and the Redpanda/Kafka source remains staged until `2027-04-01` or `>= 250 ev/s` ([kafka_reconcile.json](evidence/kafka_reconcile.json), [ADR-006](decisions/ADR-006-queue-swap-redpanda.md)).
