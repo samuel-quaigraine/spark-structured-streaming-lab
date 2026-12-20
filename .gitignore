@@ -6,6 +6,7 @@
 # Generated data and Spark state
 landing/
 checkpoints/
+logs/
 spark-warehouse/
 metastore_db/
 derby.log

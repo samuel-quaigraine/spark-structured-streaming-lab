@@ -80,9 +80,9 @@ def load_settings(dotenv_file: str = ".env") -> Settings:
     landing = Path(os.environ.get("LANDING_DIR", str(repo_root / "landing")))
     checkpoints = Path(os.environ.get("CHECKPOINT_DIR", str(repo_root / "checkpoints")))
     log_default = (
-        Path("/tmp/kloudkart_pipeline.log")
+        Path("/opt/kloudkart/logs/kloudkart_pipeline.log")
         if Path("/opt/kloudkart").exists()
-        else repo_root / "scratch" / "kloudkart_pipeline.log"
+        else repo_root / "logs" / "kloudkart_pipeline.log"
     )
     return Settings(
         pg_host=os.environ.get("PGHOST", "localhost"),
@@ -121,7 +121,12 @@ def get_logger(name: str, log_file: Path | None = None) -> logging.Logger:
     sh.setFormatter(fmt)
     logger.addHandler(sh)
 
-    target_file = log_file or Path("/tmp/kloudkart_pipeline.log")
+    default_log = (
+        Path("/opt/kloudkart/logs/kloudkart_pipeline.log")
+        if Path("/opt/kloudkart").exists()
+        else Path(__file__).resolve().parent.parent / "logs" / "kloudkart_pipeline.log"
+    )
+    target_file = log_file or default_log
     target_file.parent.mkdir(parents=True, exist_ok=True)
     fh = logging.FileHandler(target_file, encoding="utf-8")
     fh.setFormatter(fmt)

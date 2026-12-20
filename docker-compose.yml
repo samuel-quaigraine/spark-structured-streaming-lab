@@ -81,6 +81,7 @@ services:
       - ${LANDING_DIR:-./landing}:/opt/kloudkart/landing
       - ${CHECKPOINT_DIR:-./checkpoints}:/opt/kloudkart/checkpoints
       - ./jobs:/opt/kloudkart/jobs
+      - ./logs:/opt/kloudkart/logs
       - ./event_generator.py:/opt/kloudkart/event_generator.py:ro
     ports:
       - "${SPARK_UI_PORT:-4040}:4040"    # Spark UI while a job is running

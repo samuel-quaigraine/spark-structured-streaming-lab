@@ -100,7 +100,7 @@ MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
 - **First response steps (in exact order):**
   1. Run the three commands in **Section 3** (`docker compose ps`, `pgrep`, `drill_tools.py`).
   2. **If `NO_DRIVER_RUNNING`:** Follow **Section 5 (Drill 1 recovery)** immediately—do **not** delete the checkpoint.
-  3. **If driver is running and `uncommitted_files` is growing:** Check `tail -n 30 /tmp/kloudkart_pipeline.log` inside `spark` and check active DB locks (`docker compose exec db psql -U kloudkart -d kloudkart -c "SELECT pid, state, wait_event_type, query FROM pg_stat_activity WHERE datname='kloudkart';"`). If folder listing drifted above thousands of files, schedule an archive restart (`--clean-source archive`).
+  3. **If driver is running and `uncommitted_files` is growing:** Check `tail -n 30 logs/kloudkart_pipeline.log` (or `/opt/kloudkart/logs/kloudkart_pipeline.log` inside `spark`) and check active DB locks (`docker compose exec db psql -U kloudkart -d kloudkart -c "SELECT pid, state, wait_event_type, query FROM pg_stat_activity WHERE datname='kloudkart';"`). If folder listing drifted above thousands of files, schedule an archive restart (`--clean-source archive`).
 
 ---
 
