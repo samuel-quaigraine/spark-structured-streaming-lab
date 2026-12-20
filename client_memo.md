@@ -16,7 +16,7 @@
 
 | What you asked for | Status | Evidence |
 |---|---|---|
-| Events queryable **≤ 30 s** after landing | **Met** (`0.70 s` flash sale; `11.65 s` 20-min normal) | [latency_report.md](latency_report.md) |
+| Events queryable **≤ 30 s** after landing | **Met** (`0.70 s` flash sale; `8.40 s` 90-min soak) | [latency_report.md](latency_report.md) |
 | **No double counting** (raw & scoreboard) | **Proven:** **Yes — safe on both** | [reconcile_report.html](reports/reconcile_report.html) |
 | Survives out-of-order / re-sent files | **Proven** across `230` re-uploaded afternoon files (`0` diffs) | [data_findings.md](data_findings.md) |
 | Live per-category scoreboard (~1 min) | **Built** (updates every few seconds, queryable in analytics database) | [reconcile_report.html](reports/reconcile_report.html) |
@@ -27,7 +27,7 @@
 
 ## What I recommend
 
-1. **Keep the current ordinary server (`2 CPUs / 4 GiB` memory)—do not buy cloud servers or a third-party dashboard.** At today's traffic (`26.3 events/s`), flash-sale traffic (`~61–64 events/s`), `3×` growth plus a flash sale (`170 events/s`), and all the way up to **`6,000 events/s` (`228×` today's volume)**, the lightweight 5-second folder reader wins on speed at every step (`95%` of files in **`4.90 to 7.12 seconds`**, with `0` files over `30 s`) and only breaks at **`12,000 events/s`** (when the database writer saturates near `9,838 events/s`). On a single machine, the heavy live-processing engine is not needed for speed (it breaks earlier at `4,000 events/s`); its value is safe crash replay, strict input checks, and easy growth if we later adopt a message queue or multiple servers.
+1. **Keep the current ordinary server (`2 CPUs / 4 GiB` memory)—do not buy cloud servers or a third-party dashboard.** At today's traffic (`26.3 events/s`), flash-sale traffic (`~61–64 events/s`), `3×` growth plus a flash sale (`170 events/s`), and all the way up to **`6,000 events/s` (`228×` today's volume)**, the lightweight 5-second folder reader wins on speed at every step (`95%` of files in **`4.85 to 7.12 seconds`**, with `0` files over `30 s`) and only breaks at **`12,000 events/s`** (when the database writer saturates near `9,838 events/s`). On a single machine, the heavy live-processing engine is not needed for speed (it breaks earlier at `4,000 events/s`); its value is safe crash replay, strict input checks, and easy growth if we later adopt a message queue or multiple servers.
 2. **Adopt the new cart-abandonment promotion alert (`improvement.md`) before the fashion sale:** It watches each category's rolling 15-minute cart-to-checkout ratio and alerts you within 15 minutes when shoppers load carts without buying—catching an under-sized discount in time to adjust it during the two-hour sale rather than reading about it next morning.
 3. **Ask the web team to fix the pesewa currency mix and broken price strings upstream**, and schedule a 5-minute check against Finance's payment-processor totals during week 1 of the trial.
 

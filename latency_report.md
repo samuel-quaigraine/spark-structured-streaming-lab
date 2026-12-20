@@ -57,6 +57,14 @@ All runs below executed on **`2 CPU / 4 GiB` (`2 GiB` driver)** with **Lab 05A s
 - **15-min Spark steady-state slope check (`2-min` warm-up excluded):** The earlier `5-min` runs at `700` and `1,500 ev/s` showed `+1.65` / `+1.91 s/min` only because of the initial 2-minute JVM/catch-up ramp. Across `15-min` holds excluding the first `2 min` (`evidence/phase3_break_summary.json`), `700 ev/s` (`7,790` files, `0 > 30 s`) settled at **`-0.065 s/min`** (`p95 = 11.52 s`), and `1,500 ev/s` (`16,694` files, `0 > 30 s`) settled at **`-0.009 s/min`** (`p95 = 14.17 s`).
 - **Simpler Polling Script (`jobs/simple_poller.py`, `P = 5 s`, `in-Docker Linux`):** Held `4,000 ev/s` (`p95 = 6.30 s`, `post-2m slope = +0.011 s/min`, `0 > 30 s`) and `6,000 ev/s` (`p95 = 7.12 s`, `post-2m slope = +0.035 s/min`, `0 > 30 s`), then **broke at `12,000 ev/s`** (`44,537` files / `3,599,999` rows, `achieved = 12,000/12,000 ev/s`, `processed = 9,837.6 ev/s` PostgreSQL single-connection ceiling, **`p95 = 68.29 s`**, `post-2m slope = +17.073 s/min`, `21,124 / 44,537 = 47.4% > 30 s`, fitted $\lambda^*_{\text{script}} \approx 9,707\text{ ev/s}$). Neither engine hit a generator ceiling (`event_generator.py` sustained `100%` of target up to `12,000 ev/s`).
 
+| Run | $a$ (s) | $b$ (ms/row) | $c$ (ms/file) | Predicted $\lambda^*$ (ev/s) |
+|---|---|---|---|---|
+| `flash_sale_5min` (`Spark`) | `0.648` | `0.260` | `0.000` | `~3,683` *(model baseline)* |
+| `spark_submitted_longhold_3000eps` (`Spark`) | `1.567` | `0.218` | `0.000` | `4,116` *(8-min hold)* |
+| `spark_submitted_4000eps` (`Spark`) | `1.991` | `0.200` | `0.001` | `4,336` *(broke at `3,000` proc.)* |
+| `poller_P5s_6000eps` (`Poller`) | `0.203` | `0.075` | `0.008` | `13,186` *(held `0 > 30 s`)* |
+| `poller_P5s_12000eps` (`Poller`) | `0.000` | `0.115` | `0.011` | `9,707` *(broke at `9,838` proc.)* |
+
 ### 90-Minute Soak & Freshness Alert Verification (`2 CPU / 4 GiB`, Lab 05A stopped)
 
 - **Soak stability (`19:10:56Z–20:41:00Z`, `1,798` files / `162,062` rows, `1,797` files archived):** `p50 = 6.11 s`, **`p95 = 8.40 s`**, `max = 30.35 s`, **`slope = +0.018 s/min`** (`≈ 0`), with only **`2 / 1,798` files (`0.111%`)** above `30 s` (`30.35 s` at `elapsed = 38.81 min` and `30.11 s` at `39.11 min`, single-batch jitter; `99.89% ≤ 30 s`) (`evidence/soak_90m_v1_metrics.json`). For comparison, the `3,000 ev/s` `8-min` hold had **`43 / 17,806` files (`0.241%`)** above `30 s` (`max = 30.61 s`), all during initial `2.17–2.84 min` catch-up (`99.76% ≤ 30 s`).
