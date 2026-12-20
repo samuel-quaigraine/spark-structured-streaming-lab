@@ -9,7 +9,7 @@ This runbook is written for an on-call engineer who has never read the pipeline 
 ## 1. Architecture at a Glance
 
 - **Database (`db` / `kloudkart_analytics`):** PostgreSQL 16 storing `events` (keyed by `event_id`), `scoreboard` (live per-minute category views/carts/purchases), `quarantine` (malformed rows + reason), `duplicate_events` (rejected duplicate audit), `processed_batches` (`(query_id, batch_id)` sentinel), and `ingest_log` (per-file landed-to-queryable freshness).
-- **Streaming engine (`spark`):** Spark 4.1.3 pinned to `2 CPU / 4 GiB` (`2 GiB` driver), reading CSV micro-batches from `/opt/kloudkart/landing` (`./landing` on host) and keeping state in `/opt/kloudkart/checkpoints/<query_id>`.
+- **Streaming engine (`spark`):** Spark 4.1.3 pinned to `2 CPU / 4 GiB` (`2 GiB` driver), running **continuous micro-batch streaming** (the drop-folder file source `/opt/kloudkart/landing` is checked each batch; Kafka in Stretch mode is push-style) and keeping state in `/opt/kloudkart/checkpoints/<query_id>`. Both `scoreboard` (`window_minute`) and late-data classification (`is_late_beyond_theta`) use **`event_time`**, not arrival time.
 - **External freshness monitor (`jobs/freshness_check.py`):** Runs **outside** Spark so a dead Spark process is detected within $\le 30\text{ s}$ of breaching the 30-second SLA and delivered to Mailpit (`http://localhost:8025`).
 
 ---
