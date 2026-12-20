@@ -21,6 +21,7 @@ __pycache__/
 Thumbs.db
 scratch/
 
-# Lab instructions and agent skill folders
+# Lab instructions, references, and agent skill folders
 context/
+references/
 .agents/

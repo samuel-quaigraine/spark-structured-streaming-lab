@@ -1,5 +1,7 @@
 # Kloud Kart, Lab 5B: live shopper activity with Spark Structured Streaming
 
+> Note: `context/` and `references/` hold course-provided lab materials that are gitignored and not committed to the submission repository.
+
 You are the data engineer on this project. These rules apply to every task. Detail lives in `context/`; read the files named below when the task needs them.
 
 ## The client and the question
