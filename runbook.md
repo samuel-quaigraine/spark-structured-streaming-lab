@@ -15,6 +15,7 @@ This runbook is written for an on-call engineer who has never read the pipeline 
 ---
 
 ## 2. Start, Check, and Stop Commands
+*(Rehearsal status: **Rehearsed** — verified in `evidence/phase0_setup.txt` and `evidence/soak_90m_summary.json`.)*
 
 ### 2.1 Start the infrastructure and apply schema (idempotent)
 ```bash
@@ -64,6 +65,7 @@ docker compose stop
 ---
 
 ## 3. Healthy vs. Stuck — How to Tell in 15 Seconds
+*(Rehearsal status: **Rehearsed** — verified cold in `evidence/runbook_cold_test.md`.)*
 
 Run these three read-only checks:
 
@@ -91,6 +93,7 @@ MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
 ---
 
 ## 4. When the Freshness Alert Fires
+*(Rehearsal status: **Rehearsed** — verified in `evidence/phase4_mailpit_evidence.json` and `evidence/soak_90m_summary.json`.)*
 
 - **Who acts:** On-Call Data / Operations Engineer (primary); Head of Operations (`nana.adjei@kloudkart.local`) is CC'd for visibility during active promotions.
 - **Alert rule:** Fires when `now - oldest uncommitted CSV landed_at > 30 s` for $k = 2$ consecutive 10-second checks (worst-case staleness at alert time $\approx 30 + (k + 1) \cdot c = 60\text{ s}$, accepted trade-off against false alarms), repeats at most once every $R = 15\text{ min}$ while unresolved, and auto-sends `[RESOLVED]` after $m = 2$ healthy checks ($\le 30\text{ s}$). Verified on the `90-min` soak (`evidence/soak_90m_summary.json`): `0` false alerts during `--flash-sale` (`19:50:57Z–20:00:59Z`); on forced Spark pause (`20:41:13.69Z`), `[ALERT]` fired at `2026-12-19T20:42:01.04Z`, and after resume (`20:42:23.88Z`), `[RESOLVED]` cleared at `2026-12-19T20:43:11.35Z`.
@@ -102,6 +105,7 @@ MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
 ---
 
 ## 5. Drill 1 Recovery — Streaming Job Killed Mid-Batch
+*(Rehearsal status: **Rehearsed** — verified in `evidence/drill1_reconcile.json` and cold-tested in `evidence/runbook_cold_test.md`.)*
 
 **Scenario:** The `stream_events.py` process died or was killed (`kill -9`) while writing a micro-batch.
 
@@ -148,6 +152,7 @@ MSYS_NO_PATHCONV=1 docker compose exec -e MAILPIT_HOST=mailpit spark \
 ---
 
 ## 6. Drill 2 Procedure — Shipping a Checkpoint-Breaking Scoreboard Change
+*(Rehearsal status: **Rehearsed** — verified in `evidence/drill2_reconcile.json` across `714` files.)*
 
 **Scenario:** Business asks for a change to how the scoreboard is aggregated or keyed that an existing checkpoint cannot absorb.
 
