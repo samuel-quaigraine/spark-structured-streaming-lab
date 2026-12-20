@@ -22,8 +22,6 @@ import csv
 import datetime as dt
 import json
 import math
-import sys
-from pathlib import Path
 
 
 from config import Settings, connect_db, load_settings

@@ -135,6 +135,6 @@ def get_logger(name: str, log_file: Path | None = None) -> logging.Logger:
 
 
 def connect_db(settings: Settings):
-    import psycopg
+    import psycopg  # type: ignore[import-not-found]
 
     return psycopg.connect(settings.pg_conninfo(), autocommit=False)

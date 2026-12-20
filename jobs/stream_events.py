@@ -11,9 +11,7 @@ from __future__ import annotations
 import argparse
 import collections
 import datetime as dt
-import sys
 import time
-from pathlib import Path
 
 from config import Settings, get_logger, load_settings
 from feed_schema import (

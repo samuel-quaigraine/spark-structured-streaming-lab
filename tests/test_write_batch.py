@@ -1,12 +1,12 @@
 """Unit tests for write_batch duplicate-safety using a stateful in-memory stub cursor."""
 from __future__ import annotations
 
-import collections
 import datetime as dt
 import unittest
 from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
+from typing import Any
 from unittest import mock
 
 import write_batch
@@ -66,7 +66,7 @@ class _StubCursor:
         self._rows.clear()
         return rows
 
-    def execute(self, sql: str, params: tuple = ()) -> None:
+    def execute(self, sql: str, params: tuple[Any, ...] = ()) -> None:
         self._rows = []
         if "INSERT INTO processed_batches" in sql:
             key = (params[0], params[1])

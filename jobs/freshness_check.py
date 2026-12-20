@@ -16,9 +16,7 @@ import datetime as dt
 from email.message import EmailMessage
 import json
 import smtplib
-import sys
 import time
-from pathlib import Path
 
 from config import Settings, connect_db, get_logger, load_settings
 

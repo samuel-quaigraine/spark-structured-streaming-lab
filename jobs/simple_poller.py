@@ -10,9 +10,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import sys
 import time
-from pathlib import Path
 
 from config import Settings, connect_db, get_logger, load_settings
 from feed_schema import CSV_COLUMN_NAMES, QuarantinedRow, ValidEvent, is_header_fields, parse_csv_line, validate_fields

@@ -11,9 +11,7 @@ from __future__ import annotations
 
 import datetime as dt
 from decimal import Decimal
-import sys
 import unittest
-from pathlib import Path
 
 
 from cart_drop_alert import CategoryFunnelRow, evaluate_cart_conversion

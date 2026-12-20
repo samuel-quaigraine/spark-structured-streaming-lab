@@ -229,14 +229,14 @@ def validate_fields(
     ab_raw = (fields[12] or "").strip() if len(fields) >= 13 and fields[12] is not None else ""
 
     ev_time, err = _validate_identifiers(eid, etime_raw, sid, pid_raw)
-    if err is not None:
-        return QuarantinedRow(source_file, source_row_num, err, payload_text, landed_at)
+    if err is not None or ev_time is None:
+        return QuarantinedRow(source_file, source_row_num, err or "bad_event_time", payload_text, landed_at)
     qty, err = _parse_quantity(qty_raw)
-    if err is not None:
-        return QuarantinedRow(source_file, source_row_num, err, payload_text, landed_at)
+    if err is not None or qty is None:
+        return QuarantinedRow(source_file, source_row_num, err or "unparseable_quantity", payload_text, landed_at)
     unit_ghs, err = _parse_price_to_ghs(price_raw, curr_raw)
-    if err is not None:
-        return QuarantinedRow(source_file, source_row_num, err, payload_text, landed_at)
+    if err is not None or unit_ghs is None:
+        return QuarantinedRow(source_file, source_row_num, err or "bad_price_string", payload_text, landed_at)
 
     cat_norm = CANONICAL_CATEGORIES.get(cat_raw.strip().lower())
     if cat_norm is None:
@@ -247,7 +247,6 @@ def validate_fields(
     if not dev_raw or not city_raw:
         return QuarantinedRow(source_file, source_row_num, "missing_device_or_city", payload_text, landed_at)
 
-    assert ev_time is not None and qty is not None and unit_ghs is not None
     lateness_s = (landed_at - ev_time).total_seconds()
     return ValidEvent(
         event_id=eid,
