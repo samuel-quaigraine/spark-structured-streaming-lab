@@ -204,7 +204,7 @@ def validate_fields(
     if landed_at.tzinfo is None:
         landed_at = landed_at.replace(tzinfo=dt.timezone.utc)
 
-    payload_text = raw_payload if raw_payload is not None else ",".join("" if f is None else str(f) for f in fields if f is not None)
+    payload_text = raw_payload if raw_payload is not None else ",".join(f for f in fields if f is not None)
 
     # Check column count: in Spark CSV PERMISSIVE mode, empty unquoted tokens (like blank
     # guest `customer_id`) arrive as None, whereas column 11 (`city`, the 12th field) is
