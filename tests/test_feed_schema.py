@@ -5,7 +5,7 @@ Purpose:
   Verifies every data defect (H4-H14), decoy spelling/format normalization, lateness
   flagging, and the cart-to-purchase promotion drop detector against deterministic inputs.
 Run via:
-  `python -m unittest discover -s tests -v`
+  `PYTHONPATH=jobs python -m unittest discover -s tests -v`
 """
 from __future__ import annotations
 
@@ -63,7 +63,6 @@ class FeedSchemaTests(unittest.TestCase):
                     late_threshold_seconds=1500,
                 )
                 self.assertIsInstance(res, ValidEvent)
-                assert isinstance(res, ValidEvent)
                 self.assertEqual(res.event_type, expected_et)
                 self.assertIsNone(res.customer_id)  # blank/None guest customer_id allowed
 
@@ -76,35 +75,43 @@ class FeedSchemaTests(unittest.TestCase):
             late_threshold_seconds=1500,
         )
         self.assertIsInstance(res, ValidEvent)
-        assert isinstance(res, ValidEvent)
         self.assertEqual(res.unit_price_ghs, Decimal("245.99"))
         self.assertEqual(res.ab_variant, "B")
         self.assertEqual(res.city, "Accra, Greater Accra")
 
     def test_malformed_rows_quarantined_with_specific_reasons(self) -> None:
-        bad_cases = [
-            ({"city": None}, "truncated_row"),
-            ({"event_time": "2026-13-45 99:99:99"}, "bad_event_time"),
-            ({"event_time": ""}, "bad_event_time"),
-            ({"session_id": ""}, "blank_session_id"),
-            ({"product_id": ""}, "missing_product_id"),
-            ({"product_id": "54321"}, "unknown_product_id"),
-            ({"quantity": "0"}, "non_positive_quantity"),
-            ({"quantity": "-2"}, "non_positive_quantity"),
-            ({"unit_price": "GHS 240.00"}, "bad_price_string"),
-            ({"unit_price": "1,240.00"}, "bad_price_string"),
-            ({"unit_price": "N/A"}, "bad_price_string"),
+        bad_cases: list[tuple[list[str | None], str]] = [
+            (_base_row()[:10], "truncated_row"),
+            (_base_row(city=None), "truncated_row"),
+            ([*(_base_row()[:13]), "extra_col"], "too_many_columns"),
+            (_base_row(event_time="2026-13-45 99:99:99"), "bad_event_time"),
+            (_base_row(event_time=""), "bad_event_time"),
+            (_base_row(event_id="bad"), "bad_event_id"),
+            (_base_row(session_id=""), "blank_session_id"),
+            (_base_row(product_id=""), "missing_product_id"),
+            (_base_row(product_id="54321"), "unknown_product_id"),
+            (_base_row(product_id="99999"), "unknown_product_id"),
+            (_base_row(quantity="abc"), "unparseable_quantity"),
+            (_base_row(quantity="0"), "non_positive_quantity"),
+            (_base_row(quantity="-2"), "non_positive_quantity"),
+            (_base_row(unit_price="GHS 240.00"), "bad_price_string"),
+            (_base_row(unit_price="1,240.00"), "bad_price_string"),
+            (_base_row(unit_price="N/A"), "bad_price_string"),
+            (_base_row(unit_price="0.00"), "non_positive_price"),
+            (_base_row(currency="USD"), "unknown_currency"),
+            (_base_row(category="furniture"), "unknown_category"),
+            (_base_row(event_type="refund"), "unknown_event_type"),
+            (_base_row(device=""), "missing_device_or_city"),
         ]
-        for patch, expected_reason in bad_cases:
+        for row_fields, expected_reason in bad_cases:
             res = validate_fields(
-                _base_row(**patch),
+                row_fields,
                 source_file="events_bad.csv",
                 source_row_num=3,
                 landed_at=LANDED,
                 late_threshold_seconds=1500,
             )
             self.assertIsInstance(res, QuarantinedRow)
-            assert isinstance(res, QuarantinedRow)
             self.assertEqual(res.reason, expected_reason)
 
     def test_late_beyond_theta_flag(self) -> None:
@@ -115,7 +122,7 @@ class FeedSchemaTests(unittest.TestCase):
             landed_at=LANDED,
             late_threshold_seconds=1500,
         )
-        assert isinstance(res, ValidEvent)
+        self.assertIsInstance(res, ValidEvent)
         self.assertTrue(res.is_late_beyond_theta)
         self.assertGreater(res.lateness_seconds, 1500)
 

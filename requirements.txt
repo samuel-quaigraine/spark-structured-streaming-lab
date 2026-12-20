@@ -1,2 +1,4 @@
-# Host-side Python dependencies (container runtime pins these in spark/Dockerfile)
+# Host-side Python dependencies (container runtime pins these in spark/Dockerfile).
+# Note: event_generator.py, tests/, and host-side jobs/bench/ orchestration scripts
+# use Python standard library only; psycopg is only needed for direct host DB queries.
 psycopg[binary]==3.3.6

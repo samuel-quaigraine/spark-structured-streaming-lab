@@ -49,6 +49,9 @@ MEASUREMENTS_HEADER = [
     "notes",
 ]
 
+# Empirical mean rows/file for cohort_1 when Spark progress JSON omits explicit file counts.
+ROWS_PER_FILE_ESTIMATE = 80.8
+
 
 def ols_fit(xs: list[float], ys: list[float]) -> tuple[float, float, float]:
     """Return (intercept, slope, r_squared) for ordinary least squares y = intercept + slope*x."""
@@ -87,14 +90,24 @@ def fit_progress_jsonl(progress_path: Path, start_files_offset: int = 0) -> dict
     list_secs: list[float] = []
     cum_files = float(start_files_offset)
 
-    for raw in progress_path.read_text(encoding="utf-8").splitlines():
+    for lineno, raw in enumerate(progress_path.read_text(encoding="utf-8").splitlines(), start=1):
         if not raw.strip():
             continue
         rec = json.loads(raw)
-        n_rows = int(rec.get("numInputRows", 0))
+        if not isinstance(rec, dict):
+            raise ValueError(f"Malformed progress record at {progress_path}:{lineno}: expected JSON object")
+        raw_rows = rec.get("numInputRows")
+        raw_dur = rec.get("batchDuration")
+        if raw_rows is None or raw_dur is None:
+            continue
+        if isinstance(raw_rows, bool) or not isinstance(raw_rows, (int, float)):
+            raise ValueError(f"Invalid numInputRows at {progress_path}:{lineno}: {raw_rows!r}")
+        if isinstance(raw_dur, bool) or not isinstance(raw_dur, (int, float)):
+            raise ValueError(f"Invalid batchDuration at {progress_path}:{lineno}: {raw_dur!r}")
+        n_rows = int(raw_rows)
         if n_rows <= 0:
             continue
-        dur_ms = float(rec.get("batchDuration", 0.0))
+        dur_ms = float(raw_dur)
         ns.append(float(n_rows))
         ds_sec.append(dur_ms / 1000.0)
 
@@ -102,14 +115,18 @@ def fit_progress_jsonl(progress_path: Path, start_files_offset: int = 0) -> dict
             file_counts.append(float(rec["folder_file_count"]))
             list_secs.append(float(rec.get("list_ms", 0.0)) / 1000.0)
         elif "durationMs" in rec:
-            cum_files += max(1.0, round(n_rows / 80.8))
+            if "files_in_batch" in rec:
+                cum_files += float(rec["files_in_batch"])
+            else:
+                # Fallback estimate when Spark StreamingQueryProgress omits per-batch file counts.
+                cum_files += max(1.0, round(n_rows / ROWS_PER_FILE_ESTIMATE))
             latest_off_ms = float(rec["durationMs"].get("latestOffset", 0.0))
             file_counts.append(cum_files)
             list_secs.append(latest_off_ms / 1000.0)
 
     a_s, b_s, r2_dn = ols_fit(ns, ds_sec)
     a0_list, c_s, r2_c = ols_fit(file_counts, list_secs)
-    lam_star = ((1.0 - (2.0 * a_s / 30.0)) / b_s) if (b_s > 1e-9 and 2.0 * a_s < 30.0) else 0.0
+    lam_star = round((1.0 - (2.0 * a_s / 30.0)) / b_s, 2) if (b_s > 1e-9 and 2.0 * a_s < 30.0) else None
     return {
         "batches": len(ns),
         "a_s": round(max(0.0, a_s), 5),
@@ -120,7 +137,7 @@ def fit_progress_jsonl(progress_path: Path, start_files_offset: int = 0) -> dict
         "c_s_per_file": round(c_s, 7),
         "c_ms_per_file": round(c_s * 1000.0, 5),
         "r2_drift": round(r2_c, 4),
-        "predicted_lambda_star_eps": round(lam_star, 2),
+        "predicted_lambda_star_eps": lam_star,
     }
 
 
@@ -155,7 +172,7 @@ def summarize_ingest_window(
     fresh_sorted = sorted(fresh)
     _, slope_per_min, _ = ols_fit(xs_min, fresh)
     total_rows = sum(int(r[3]) for r in rows)
-    span_commit_s = max(rows[-1][1] - rows[0][0], 1e-3)
+    span_commit_s = max(rows[-1][1] - rows[0][1], 1e-3)
     return {
         "files": len(rows),
         "rows": total_rows,
@@ -203,7 +220,7 @@ def main() -> int:
             win["rate_processed_eps"], win["files"], win["rows"],
             win["p50_s"], win["p95_s"], win["max_s"], win["slope_s_per_min"],
             fit["a_s"], fit["b_ms_per_row"], fit["c_ms_per_file"],
-            fit["predicted_lambda_star_eps"],
+            "" if fit["predicted_lambda_star_eps"] is None else fit["predicted_lambda_star_eps"],
             "2 CPU", "4 GiB (driver 2 GiB)", "Lab 05A stopped", args.notes,
         ])
 

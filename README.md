@@ -86,7 +86,8 @@ It delivers live shopper events (views, cart adds, purchases) and a per-category
 │   ├── cart_drop_alert.py                 # Rolling cart-to-purchase conversion drop detector
 │   └── bench/                             # Reproducible profiling, A/B, load, soak, and HTML scripts
 ├── tests/
-│   └── test_feed_schema.py                # Unit tests for parsing, quarantine, late flag, and alerts
+│   ├── test_feed_schema.py                # Unit tests for parsing, quarantine, late flag, and alerts
+│   └── test_write_batch.py                # Unit tests for batch-sentinel and replay idempotence
 ├── decisions/
 │   ├── ADR-001-postgresql-foreachbatch-bulk-copy.md
 │   ├── ADR-002-duplicate-safety-raw-and-scoreboard.md
