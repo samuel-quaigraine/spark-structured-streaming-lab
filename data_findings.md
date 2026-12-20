@@ -41,7 +41,7 @@ Findings are ranked by **danger to Nana's headline flash-sale decision and Finan
 ### F-01: Whole-afternoon file re-uploads, intra-file repeats, and PRNG-reseed ID collisions (`H3`, `H1`, cross-run seed) — Severity: Critical (Score 25/25)
 
 - **What it is:** Identical or colliding `event_id`s arrive three ways: whole CSV batches re-uploaded under new filenames (`--replay`, `H3`), exact rows repeated 1–4 times inside the same CSV (`H1`), and separate invocations of `event_generator.py --cohort cohort_1` re-seeding `random.Random("kloudkart::cohort_1")` from batch 1 so the first 60 files of Run 2 reuse the `event_id`s of Run 1 with shifted timestamps.
-- **How I detected it:** Grouped landed rows by `event_id` and SHA/hex file body across `690` files in `scratch/profile_feed.py` and queried `duplicate_events` in PostgreSQL.
+- **How I detected it:** Grouped landed rows by `event_id` and SHA/hex file body across `690` files in `jobs/bench/profile_feed.py` and queried `duplicate_events` in PostgreSQL.
 - **Scale:** `22,790` duplicate valid rows out of `54,774` landed rows (`41.61%`): `17,903` from the `230` re-uploaded files (`H3`), `4,595` from cross-run PRNG reseed collision, and `225` (`356` post-replay) intra-file exact repeats (`H1` across ~22% of files).
 - **Effect on the client's number:** Without unbounded `event_id` deduplication AND inserted-only scoreboard deltas, re-uploading 230 afternoon files inflates raw and scoreboard counts by `+17,903` events (+58.8%) and adds ~`GHS 1.11M` in phantom duplicate purchase revenue—Nana's #1 fear. Notably, a Spark watermark (`dropDuplicates` with 25-min watermark) would forget morning `event_id`s and fail on an afternoon re-upload.
 - **What I did about it:** Enforced `events(event_id)` `PRIMARY KEY` (`ON CONFLICT DO NOTHING RETURNING`) and incremented `scoreboard` strictly from the `inserted` CTE inside one PostgreSQL transaction alongside `processed_batches(query_id, batch_id)`. Proven live: `events_md5` (`bfd709c3d315a5c8fc26106870b0d477`) and `scoreboard_md5` (`67957e736b3a7655075b0d6aad41554c`) stayed unchanged across all `230` replayed files.
@@ -50,7 +50,7 @@ Findings are ranked by **danger to Nana's headline flash-sale decision and Finan
 ### F-02: Prices mixed in Ghana pesewas (`GHp`, ×100) alongside `GHS` (`H9`) — Severity: Critical (Score 20/25)
 
 - **What it is:** Roughly `1.14%` of rows record `currency = 'GHp'` with `unit_price` multiplied by `100` (e.g., `245868` pesewas instead of `2458.68` GHS).
-- **How I detected it:** Grouped `currency` and compared `unit_price` against each product's modal `GHS` catalogue price across `9001–9026` in `scratch/profile_feed.py`.
+- **How I detected it:** Grouped `currency` and compared `unit_price` against each product's modal `GHS` catalogue price across `9001–9026` in `jobs/bench/profile_feed.py`.
 - **Scale:** `416` rows pre-replay (`1.14%` of `36,375` rows).
 - **Effect on the client's number:** Summing `quantity × unit_price` without dividing `GHp` by `100` inflates clean purchase revenue by **`+GHS 3,229,028.55`** (`GHS 1,884,427.03` → `GHS 5,113,455.58`, a **2.71× overstatement**) and breaks Finance parity immediately.
 - **What I did about it:** Normalized `GHp` rows via `Decimal(unit_price) / Decimal(100)` into `events.unit_price_ghs` while preserving `raw_currency` for audit.
@@ -59,7 +59,7 @@ Findings are ranked by **danger to Nana's headline flash-sale decision and Finan
 ### F-03: Old `event_id`s re-sent with altered payloads (`H2`) — Severity: High (Score 16/25)
 
 - **What it is:** In ~14% of files after warm-up, 1–3 previously emitted `event_id`s reappear attached to a different shopper session, product, and price.
-- **How I detected it:** Joined duplicate `event_id` arrivals against the first-seen payload signature in `scratch/profile_feed.py` and `write_batch.py`.
+- **How I detected it:** Joined duplicate `event_id` arrivals against the first-seen payload signature in `jobs/bench/profile_feed.py` and `write_batch.py`.
 - **Scale:** `67` intra-run conflicts in the 20-minute normal run (`0.21%` of normal rows).
 - **Effect on the client's number:** Choosing "last-seen wins" (`DO UPDATE`) instead of "first-seen wins" (`DO NOTHING`) mutates settled historical purchases by **`+GHS 2,702.68`** (`evidence/phase1_profile_before_replay.json`) and would force complex retractions on already-reported scoreboard minutes.
 - **What I did about it:** Enforced first-seen wins (`ON CONFLICT (event_id) DO NOTHING`) and logged every altered conflict into `duplicate_events` with `reason = 'resent_id_different_payload'` so upstream ID generation bugs can be audited.
@@ -95,7 +95,7 @@ Findings are ranked by **danger to Nana's headline flash-sale decision and Finan
 ### F-07: Non-positive quantities (`H11`), missing/unknown products (`H12`), blank sessions (`H13`), bad timestamps (`H14`), and truncated rows (`H7`) — Severity: Medium-High (Score 15/25)
 
 - **What it is:** Five row-level contract violations: `quantity <= 0` (`0, -1, -2`), blank `product_id` or uncatalogued `product_id` (`50000–59999`), empty `session_id`, invalid timestamps (`""`, `0000-00-00 00:00:00`, `not_a_date`, `2026-13-45 99:99:99`), and truncated lines (`4–11` fields).
-- **How I detected it:** Column-by-column validation in `scratch/profile_feed.py` and `jobs/feed_schema.py`.
+- **How I detected it:** Column-by-column validation in `jobs/bench/profile_feed.py` and `jobs/feed_schema.py`.
 - **Scale (pre-replay / post-replay):** `non_positive_quantity`: `203 / 306` (`0.56%`); `blank_session_id`: `159 / 226` (`0.44%`); `missing_product_id`: `147 / 219` (`0.40%`); `unknown_product_id`: `106 / 165` (`0.29%`); `bad_event_time`: `101 / 151` (`0.28%`); `truncated_row`: `89 / 137` (`0.24%`).
 - **Effect on the client's number:** Negative quantities (`-1, -2`) subtract valid revenue from Nana's totals; bad timestamps crash naive SQL `CAST`s; unknown SKU IDs pollute category rollups.
 - **What I did about it:** Quarantined every violating row into `quarantine` with its specific reason and database `CHECK` constraints enforcing `quantity > 0` and `unit_price_ghs > 0` on `events`.
