@@ -14,6 +14,7 @@ Edge cases handled:
 from __future__ import annotations
 
 import collections
+from collections.abc import Mapping
 import os
 import time
 
@@ -157,7 +158,7 @@ def _record_ingest_logs(
     query_id: str,
     batch_id: int,
     committed_at: object,
-    file_landed_times: dict[str, object],
+    file_landed_times: Mapping[str, object],
     valid_rows: list[ValidEvent],
     quarantined_rows: list[QuarantinedRow],
     ins_by_file: dict[str, int],
@@ -213,7 +214,7 @@ def commit_microbatch(
     batch_id: int,
     valid_rows: list[ValidEvent],
     quarantined_rows: list[QuarantinedRow],
-    file_landed_times: dict[str, object],
+    file_landed_times: Mapping[str, object],
 ) -> dict[str, float | int | bool]:
     t0 = time.perf_counter()
     input_total = len(valid_rows) + len(quarantined_rows)
