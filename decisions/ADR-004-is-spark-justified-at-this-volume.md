@@ -1,4 +1,4 @@
-# ADR-004: Is Spark justified at this volume? Not on one 2 CPU / 4 GiB machine — no flip below 3,000 events/s (114× today's volume)
+# ADR-004: Is Spark justified at this volume? Not on one 2 CPU / 4 GiB machine — poller wins on speed up to 6,000 ev/s and breaks at 12,000 ev/s (Spark breaks at 4,000 ev/s)
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
@@ -11,13 +11,13 @@ Nana Adjei asked directly whether Kloud Kart has "big data" or needs Spark at al
 - **Measured normal traffic ($\lambda_0$):** `26.324 events/s` (~`2.27 M events/day`).
 - **Flash sale (`~2.1×`):** `~57–64 events/s`.
 - **3× annual growth:** `~81 events/s` normal, `~170 events/s` during a flash sale.
-- **Stepped load ceiling tested:** `340 → 700 → 1,500 → 3,000 events/s` (`114×` today's volume) on Spark's submitted config (`cleanSource=archive`, in-Docker Linux, `bulk COPY`, `p=4`) and `jobs/simple_poller.py` (`P = 5 s`).
+- **Stepped load ceiling tested:** `340 → 700 → 1,500 → 3,000 → 4,000 → 6,000 → 12,000 events/s` (plus `15-min` steady-state Spark holds at `700` & `1,500 ev/s`) on Spark's submitted config (`cleanSource=archive`, in-Docker Linux, `bulk COPY`, `p=4`) and `jobs/simple_poller.py` (`P = 5 s`).
 
 ## Decision
 
-**Kloud Kart does NOT need Spark on one `2 CPU / 4 GiB` machine at today's volume (`26.3 ev/s`), 3× flash-sale volume (`170 ev/s`), or anywhere below `3,000 events/s` (`114×` today's volume).** Measured head-to-head through `3,000 ev/s` (`latency_report.md`), **there is no flip below `3,000 events/s`** (the top tested step, where `event_generator.py` still achieved `3,000/3,000 ev/s`): `simple_poller.py` (`P = 5 s`) delivered `p95 = 5.89 s` (`max = 6.39 s`) vs. Spark's `p95 = 26.60–27.61 s` (`max = 30.61 s` on the 8-min hold).
+**Kloud Kart does NOT need Spark on one `2 CPU / 4 GiB` machine at today's volume (`26.3 ev/s`), 3× flash-sale volume (`170 ev/s`), or anywhere up to `6,000 events/s` (`228×` today's volume).** On a single machine, `simple_poller.py` (`P = 5 s`) wins on speed at **every** measured rate: it holds `6,000 ev/s` at `p95 = 7.12 s` and breaks only at **`12,000 ev/s`** (`processed = 9,837.6 ev/s` PostgreSQL single-writer ceiling, `p95 = 68.29 s`, `post-2m slope = +17.07 s/min`), whereas single-node Spark holds `3,000 ev/s` (`p95 = 26.60–27.61 s`) and **breaks at `4,000 ev/s`** (`p95 = 98.69 s`, `processed = 3,000.0 ev/s`, validating $\lambda^* \approx 3,683\text{ ev/s}$).
 
-We **reject** the developer's `P = 60 s` polling interval (`p95 = 59.19 s`, failing `≤ 30 s` by construction), run `simple_poller.py` (`P = 5 s`) for single-node file drops, and retain `jobs/stream_events.py` ready to activate **when Kloud Kart scales past `~3,500–4,000+ events/s` across multiple workers or adopts Redpanda/Kafka (`ADR-006`)**.
+Therefore, **Spark's value here is NOT single-node throughput**—it is **checkpointed replay, explicit schema contract enforcement, minimal-change queue swap (`--source kafka`), and scale-out beyond one machine**. We **reject** the developer's `P = 60 s` polling interval (`p95 = 59.19 s`, failing `≤ 30 s` by construction), run `simple_poller.py` (`P = 5 s`) on one machine, and flip to Spark (`jobs/stream_events.py`) **where the poller breaks (`~9,800–12,000 ev/s`) or where one machine is no longer enough** (multi-node scale-out or Redpanda/Kafka adoption in `ADR-006`).
 
 ## Alternatives considered
 
@@ -44,19 +44,22 @@ We **reject** the developer's `P = 60 s` polling interval (`p95 = 59.19 s`, fail
 | `700 ev/s` (`27×`) | `700 ev/s` | `9.20 s` / `11.34 s` | `5.06 s` / `5.38 s` | **Poller `P = 5 s` (1.8× lower p95)** |
 | `1,500 ev/s` (`57×`) | `1,500 ev/s` | `11.85 s` / `15.76 s` | `5.33 s` / `5.69 s` | **Poller `P = 5 s` (2.2× lower p95)** |
 | `3,000 ev/s` (`114×`, 5m / 8m) | `3,000 ev/s` | `26.60 s` / `28.20 s` (`8m`: `27.61 s` / `30.61 s`) | `5.89 s` / `6.39 s` | **Poller `P = 5 s` (4.7× lower p95)** |
+| `4,000 ev/s` (`152×`, 5m) | `4,000 ev/s` | **`98.69 s`** / `102.98 s` (**BREAKING**) | `6.30 s` / `6.82 s` | **Poller `P = 5 s` (Spark breaks)** |
+| `6,000 ev/s` (`228×`, 5m) | `6,000 ev/s` | *(stopped at `4,000 ev/s`)* | `7.12 s` / `7.78 s` | **Poller `P = 5 s` (`0 > 30 s`)** |
+| `12,000 ev/s` (`456×`, 5m) | `12,000 ev/s` | *(stopped at `4,000 ev/s`)* | **`68.29 s`** / `78.45 s` (**BREAKING**) | **Neither (PG single-writer ceiling `~9,838 ev/s`)** |
 
 ### Flip Volume ($\lambda_{\text{flip}}$)
 
-- **Measured result:** **No flip occurred anywhere up to `3,000 events/s` (`114×` today's volume)** on `2 CPU / 4 GiB`—neither engine hit the generator ceiling (`3,000/3,000 ev/s` achieved) and both passed `p95 ≤ 30 s`, with `simple_poller.py` maintaining a `4.7×` freshness advantage (`5.89 s` vs. `27.61 s`).
-- **Where Spark wins ($\lambda_{\text{flip}}$):** Spark is justified only **above `~3,500–4,000+ events/s`** (where single-node Spark reaches $\lambda^* \approx 3,683\text{–}4,116\text{ ev/s}$ and needs multi-worker scaling) or when Kloud Kart adopts **Redpanda/Kafka (`ADR-006`)** or stateful multi-hour streaming joins.
+- **Measured result on one `2 CPU / 4 GiB` machine:** `simple_poller.py` (`P = 5 s`) beats single-node Spark on freshness at **every** rate from `26.3` to `6,000 ev/s`, holding `p95 = 7.12 s` while Spark breaks at `4,000 ev/s` (`p95 = 98.69 s`). Neither engine hit the generator ceiling (`event_generator.py` achieved `12,000/12,000 ev/s`).
+- **True flip condition ($\lambda_{\text{flip}}$):** Flip to distributed Spark **where the poller breaks (`~9,800–12,000 ev/s`, `> 370×` today's volume) or where one machine is no longer enough** (multi-node scale-out, adoption of Redpanda/Kafka in `ADR-006`, or multi-hour stateful joins), where Spark's checkpointed replay, schema contract, and queue swap deliver the real value.
 
 ## Consequences
 
-- **What this buys:** Saves `~1.5+ GiB` of JVM RAM on Nana's ordinary server while keeping `p95 ≤ 5.9 s` all the way through `3,000 ev/s`, sharing the exact same `sql/schema.sql`, `feed_schema.py`, and `write_batch.py` transaction guarantees.
-- **What this costs:** `simple_poller.py` lacks Spark's built-in `cleanSource=archive` rotation and Kafka offset tracking; pair it with periodic folder archiving or switch to `stream_events.py` if moving to Redpanda/Kafka.
-- **What it costs the client if I am wrong:** If traffic unexpectedly jumps past single-node Python or PostgreSQL limits (`> 3,500+ ev/s`) or the storefront switches to Kafka, activating `stream_events.py` takes under 5 minutes via `runbook.md` with zero schema changes.
-- **What would make me revisit this:** Sustained traffic above `3,000 ev/s`, adoption of Redpanda/Kafka (`ADR-006`), or multi-node stateful sessionization.
+- **What this buys:** Saves `~1.5+ GiB` of JVM RAM on Nana's ordinary server while keeping `p95 ≤ 7.12 s` all the way through `6,000 ev/s`, sharing the exact same `sql/schema.sql`, `feed_schema.py`, and `write_batch.py` transaction guarantees.
+- **What this costs:** `simple_poller.py` lacks Spark's built-in `cleanSource=archive` rotation, checkpointed replay, and Kafka offset tracking; pair it with periodic folder archiving or switch to `stream_events.py` if moving to Redpanda/Kafka.
+- **What it costs the client if I am wrong:** If traffic unexpectedly jumps past single-machine PostgreSQL limits (`~9,800–12,000 ev/s`) or the storefront switches to Kafka, activating `stream_events.py` takes under 5 minutes via `runbook.md` with zero schema changes.
+- **What would make me revisit this:** Sustained traffic approaching `~9,800–12,000 ev/s`, needing multi-machine scale-out, adoption of Redpanda/Kafka (`ADR-006`), or multi-node stateful sessionization.
 
 ## What this survives
 
-- Today's traffic (`26.3 ev/s`), `3×` flash sales (`170 ev/s`), and extreme burst testing up to **`3,000 ev/s` (`114×`)** well under the `30 s` SLA (`5.89 s` poller `p95`, `27.61 s` Spark `p95`).
+- Today's traffic (`26.3 ev/s`), `3×` flash sales (`170 ev/s`), and extreme burst testing up to **`6,000 ev/s` (`228×`)** on `simple_poller.py` (`p95 = 7.12 s`, `0 > 30 s`), with single-node Spark holding through `3,000 ev/s` (`p95 = 27.61 s`) before breaking at `4,000 ev/s`.

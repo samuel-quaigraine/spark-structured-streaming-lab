@@ -6,7 +6,7 @@
 
 ## What I found
 
-**Bottom line:** The live shopper system is ready for Kloud Kart's fashion flash sale five weeks out. It delivers live category numbers well under your 30-second target (`95%` of files queryable in `0.70 s` to `11.65 s` across normal and flash-sale runs; see [latency_report.md](latency_report.md)), matches Finance to the cedi with **zero double-counting**, and survives file re-uploads and mid-batch crashes without you calling anyone.
+**Bottom line:** The live shopper system is ready for Kloud Kart's fashion flash sale five weeks out. It meets our freshness objective—**95% of files queryable in `≤ 30 s` with zero growing backlog** (`99.89%` within `30 s` across a 90-minute soak at `8.40 s` and `99.76%` even at `3,000 events/s`; see [latency_report.md](latency_report.md))—matches Finance to the cedi with **zero double-counting**, and survives file re-uploads and mid-batch crashes without you calling anyone.
 
 **Important caveats up front:**
 - **We caught two silent revenue traps in the storefront feed:** `1.14%` of rows arrived priced in pesewas rather than cedis (which would have inflated trial revenue by **+GHS 3,229,028.55**, or **+171%** above the true **GHS 1,884,427.03**), and `2.80%` of rows had broken prices, negative quantities, or missing session/product IDs. Every broken row is now isolated with a reason rather than guessed or dropped.
@@ -27,7 +27,7 @@
 
 ## What I recommend
 
-1. **Keep the current ordinary server (`2 CPUs / 4 GiB` memory)—do not buy cloud servers or a third-party dashboard.** At today's traffic (`26.3 events/s`), flash-sale traffic (`~61–64 events/s`), `3×` growth plus a flash sale (`170 events/s`), and even **`3,000 events/s` (`114×` today's volume)**, the lightweight 5-second folder reader finishes `95%` of files in **`4.90 to 5.89 seconds`** (more than 5× faster than your 30-second limit) and uses minimal memory. You do **not** need the heavy big-data engine anywhere below **`3,000 events/s`**; if traffic ever grows beyond that or we switch to a message queue, we can turn on the heavy engine in minutes without changing your database.
+1. **Keep the current ordinary server (`2 CPUs / 4 GiB` memory)—do not buy cloud servers or a third-party dashboard.** At today's traffic (`26.3 events/s`), flash-sale traffic (`~61–64 events/s`), `3×` growth plus a flash sale (`170 events/s`), and all the way up to **`6,000 events/s` (`228×` today's volume)**, the lightweight 5-second folder reader wins on speed at every step (`95%` of files in **`4.90 to 7.12 seconds`**, with `0` files over `30 s`) and only breaks at **`12,000 events/s`** (when the database writer saturates near `9,838 events/s`). On a single machine, the heavy live-processing engine is not needed for speed (it breaks earlier at `4,000 events/s`); its value is safe crash replay, strict input checks, and easy growth if we later adopt a message queue or multiple servers.
 2. **Adopt the new cart-abandonment promotion alert (`improvement.md`) before the fashion sale:** It watches each category's rolling 15-minute cart-to-checkout ratio and alerts you within 15 minutes when shoppers load carts without buying—catching an under-sized discount in time to adjust it during the two-hour sale rather than reading about it next morning.
 3. **Ask the web team to fix the pesewa currency mix and broken price strings upstream**, and schedule a 5-minute check against Finance's payment-processor totals during week 1 of the trial.
 
@@ -35,4 +35,4 @@
 
 - **Running a 1-minute folder check** as originally suggested: `95%` of files took up to `59.19 s`, which breaks your 30-second promise on more than half of all files.
 - **Unarchived file accumulation on shared office folders:** Leaving thousands of old files in the active drop folder slows scanning linearly; archiving processed files (while keeping them for audit) is mandatory.
-- **Traffic above `3,000 events/s` on a single small server** without moving to the heavy live-processing engine or a message queue.
+- **Traffic above `~9,800–12,000 events/s` on a single small server** without moving to multiple servers or a message queue.
