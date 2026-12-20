@@ -147,6 +147,51 @@ def parse_csv_line(raw_line: str) -> list[str]:
     return next(csv.reader([raw_line]), [])
 
 
+def _parse_quantity(qty_raw: str) -> tuple[int | None, str | None]:
+    """Parse and validate a strictly positive integer quantity."""
+    try:
+        qty = int(qty_raw)
+    except ValueError:
+        return None, "unparseable_quantity"
+    if qty <= 0:
+        return None, "non_positive_quantity"
+    return qty, None
+
+
+def _parse_price_to_ghs(price_raw: str, curr_raw: str) -> tuple[Decimal | None, str | None]:
+    """Validate strict price/currency and convert GHp pesewas to rounded GHS."""
+    if not STRICT_PRICE_RE.fullmatch(price_raw):
+        return None, "bad_price_string"
+    try:
+        raw_dec = Decimal(price_raw)
+    except InvalidOperation:
+        return None, "bad_price_string"
+    if raw_dec <= 0:
+        return None, "non_positive_price"
+    if curr_raw not in ("GHS", "GHp"):
+        return None, "unknown_currency"
+    divisor = Decimal(100) if curr_raw == "GHp" else Decimal(1)
+    return (raw_dec / divisor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), None
+
+
+def _validate_identifiers(
+    eid: str, etime_raw: str, sid: str, pid_raw: str,
+) -> tuple[dt.datetime | None, str | None]:
+    """Validate event timestamp, event_id, session_id, and product_id."""
+    ev_time = parse_event_timestamp(etime_raw)
+    if ev_time is None:
+        return None, "bad_event_time"
+    if not EVENT_ID_RE.fullmatch(eid):
+        return None, "bad_event_id"
+    if not sid:
+        return None, "blank_session_id"
+    if not pid_raw:
+        return None, "missing_product_id"
+    if not pid_raw.isdigit() or int(pid_raw) not in VALID_PRODUCT_IDS:
+        return None, "unknown_product_id"
+    return ev_time, None
+
+
 def validate_fields(
     fields: list[str | None] | tuple[str | None, ...],
     source_file: str,
@@ -183,41 +228,15 @@ def validate_fields(
     city_raw = (fields[11] or "").strip()
     ab_raw = (fields[12] or "").strip() if len(fields) >= 13 and fields[12] is not None else ""
 
-    ev_time = parse_event_timestamp(etime_raw)
-    if ev_time is None:
-        return QuarantinedRow(source_file, source_row_num, "bad_event_time", payload_text, landed_at)
-    if not EVENT_ID_RE.fullmatch(eid):
-        return QuarantinedRow(source_file, source_row_num, "bad_event_id", payload_text, landed_at)
-    if not sid:
-        return QuarantinedRow(source_file, source_row_num, "blank_session_id", payload_text, landed_at)
-    if not pid_raw:
-        return QuarantinedRow(source_file, source_row_num, "missing_product_id", payload_text, landed_at)
-    if not pid_raw.isdigit() or int(pid_raw) not in VALID_PRODUCT_IDS:
-        return QuarantinedRow(source_file, source_row_num, "unknown_product_id", payload_text, landed_at)
-
-    try:
-        qty = int(qty_raw)
-    except ValueError:
-        return QuarantinedRow(source_file, source_row_num, "unparseable_quantity", payload_text, landed_at)
-    if qty <= 0:
-        return QuarantinedRow(source_file, source_row_num, "non_positive_quantity", payload_text, landed_at)
-
-    if not STRICT_PRICE_RE.fullmatch(price_raw):
-        return QuarantinedRow(source_file, source_row_num, "bad_price_string", payload_text, landed_at)
-    try:
-        raw_dec = Decimal(price_raw)
-    except InvalidOperation:
-        return QuarantinedRow(source_file, source_row_num, "bad_price_string", payload_text, landed_at)
-    if raw_dec <= 0:
-        return QuarantinedRow(source_file, source_row_num, "non_positive_price", payload_text, landed_at)
-
-    if curr_raw not in ("GHS", "GHp"):
-        return QuarantinedRow(source_file, source_row_num, "unknown_currency", payload_text, landed_at)
-    unit_ghs = (
-        (raw_dec / Decimal(100)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if curr_raw == "GHp"
-        else raw_dec.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    )
+    ev_time, err = _validate_identifiers(eid, etime_raw, sid, pid_raw)
+    if err is not None:
+        return QuarantinedRow(source_file, source_row_num, err, payload_text, landed_at)
+    qty, err = _parse_quantity(qty_raw)
+    if err is not None:
+        return QuarantinedRow(source_file, source_row_num, err, payload_text, landed_at)
+    unit_ghs, err = _parse_price_to_ghs(price_raw, curr_raw)
+    if err is not None:
+        return QuarantinedRow(source_file, source_row_num, err, payload_text, landed_at)
 
     cat_norm = CANONICAL_CATEGORIES.get(cat_raw.strip().lower())
     if cat_norm is None:
@@ -228,12 +247,12 @@ def validate_fields(
     if not dev_raw or not city_raw:
         return QuarantinedRow(source_file, source_row_num, "missing_device_or_city", payload_text, landed_at)
 
+    assert ev_time is not None and qty is not None and unit_ghs is not None
     lateness_s = (landed_at - ev_time).total_seconds()
-    ev_minute = ev_time.replace(second=0, microsecond=0)
     return ValidEvent(
         event_id=eid,
         event_time=ev_time,
-        event_minute=ev_minute,
+        event_minute=ev_time.replace(second=0, microsecond=0),
         session_id=sid,
         customer_id=cid_raw or None,
         product_id=int(pid_raw),

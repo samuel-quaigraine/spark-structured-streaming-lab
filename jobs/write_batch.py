@@ -140,6 +140,73 @@ def _insert_side_logs(cur, quarantined_rows: list[QuarantinedRow], intra_dups: l
     return q_by_file, intra_by_file
 
 
+def _claim_batch_sentinel(cur, query_id: str, batch_id: int) -> bool:
+    """Atomically claim (query_id, batch_id) in processed_batches; return False if already committed."""
+    cur.execute(
+        "INSERT INTO processed_batches (query_id, batch_id, files_in_batch, input_rows, "
+        "inserted_rows, duplicate_rows, quarantined_rows, batch_duration_ms, committed_at) "
+        "VALUES (%s, %s, 0, 0, 0, 0, 0, 0, clock_timestamp()) "
+        "ON CONFLICT (query_id, batch_id) DO NOTHING RETURNING batch_id",
+        (query_id, batch_id),
+    )
+    return cur.fetchone() is not None
+
+
+def _record_ingest_logs(
+    cur,
+    query_id: str,
+    batch_id: int,
+    committed_at: object,
+    file_landed_times: dict[str, object],
+    valid_rows: list[ValidEvent],
+    quarantined_rows: list[QuarantinedRow],
+    ins_by_file: dict[str, int],
+    intra_by_file: dict[str, int],
+    db_dup_by_file: dict[str, int],
+    q_by_file: dict[str, int],
+) -> None:
+    """Write per-file landed-to-committed freshness rows into ingest_log."""
+    total_by_file: dict[str, int] = collections.Counter()
+    for ev in valid_rows:
+        total_by_file[ev.source_file] += 1
+    for qr in quarantined_rows:
+        total_by_file[qr.source_file] += 1
+
+    for sfile, landed_at in file_landed_times.items():
+        f_dup = intra_by_file[sfile] + db_dup_by_file[sfile]
+        cur.execute(
+            "INSERT INTO ingest_log (source_file, query_id, batch_id, landed_at, committed_at, "
+            "freshness_seconds, total_rows, inserted_rows, duplicate_rows, quarantined_rows) "
+            "VALUES (%s, %s, %s, %s, %s, EXTRACT(EPOCH FROM (%s - %s::timestamptz)), %s, %s, %s, %s) "
+            "ON CONFLICT (source_file) DO NOTHING",
+            (
+                sfile, query_id, batch_id, landed_at, committed_at, committed_at, landed_at,
+                total_by_file[sfile], ins_by_file[sfile], f_dup, q_by_file[sfile],
+            ),
+        )
+
+
+def _finalize_processed_batch(
+    cur,
+    query_id: str,
+    batch_id: int,
+    file_count: int,
+    input_total: int,
+    tot_ins: int,
+    tot_dup: int,
+    tot_qua: int,
+    duration_ms: float,
+    committed_at: object,
+) -> None:
+    """Update processed_batches with final batch counts and duration."""
+    cur.execute(
+        "UPDATE processed_batches SET files_in_batch = %s, input_rows = %s, inserted_rows = %s, "
+        "duplicate_rows = %s, quarantined_rows = %s, batch_duration_ms = %s, committed_at = %s "
+        "WHERE query_id = %s AND batch_id = %s",
+        (file_count, input_total, tot_ins, tot_dup, tot_qua, duration_ms, committed_at, query_id, batch_id),
+    )
+
+
 def commit_microbatch(
     settings: Settings,
     query_id: str,
@@ -157,14 +224,7 @@ def commit_microbatch(
     with connect_db(settings) as conn:
         with conn.transaction():
             with conn.cursor() as cur:
-                cur.execute(
-                    "INSERT INTO processed_batches (query_id, batch_id, files_in_batch, input_rows, "
-                    "inserted_rows, duplicate_rows, quarantined_rows, batch_duration_ms, committed_at) "
-                    "VALUES (%s, %s, 0, 0, 0, 0, 0, 0, clock_timestamp()) "
-                    "ON CONFLICT (query_id, batch_id) DO NOTHING RETURNING batch_id",
-                    (query_id, batch_id),
-                )
-                if cur.fetchone() is None:
+                if not _claim_batch_sentinel(cur, query_id, batch_id):
                     return {
                         "skipped_by_sentinel": True, "input_rows": input_total,
                         "inserted": 0, "duplicates": 0, "quarantined": 0,
@@ -185,33 +245,16 @@ def commit_microbatch(
                 committed_at = cur.fetchone()[0]
                 duration_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
-                total_by_file: dict[str, int] = collections.Counter()
-                for ev in valid_rows:
-                    total_by_file[ev.source_file] += 1
-                for qr in quarantined_rows:
-                    total_by_file[qr.source_file] += 1
-
-                for sfile, landed_at in file_landed_times.items():
-                    f_dup = intra_by_file[sfile] + db_dup_by_file[sfile]
-                    cur.execute(
-                        "INSERT INTO ingest_log (source_file, query_id, batch_id, landed_at, committed_at, "
-                        "freshness_seconds, total_rows, inserted_rows, duplicate_rows, quarantined_rows) "
-                        "VALUES (%s, %s, %s, %s, %s, EXTRACT(EPOCH FROM (%s - %s::timestamptz)), %s, %s, %s, %s) "
-                        "ON CONFLICT (source_file) DO NOTHING",
-                        (
-                            sfile, query_id, batch_id, landed_at, committed_at, committed_at, landed_at,
-                            total_by_file[sfile], ins_by_file[sfile], f_dup, q_by_file[sfile],
-                        ),
-                    )
-
+                _record_ingest_logs(
+                    cur, query_id, batch_id, committed_at, file_landed_times,
+                    valid_rows, quarantined_rows, ins_by_file, intra_by_file, db_dup_by_file, q_by_file,
+                )
                 tot_ins = sum(ins_by_file.values())
                 tot_dup = sum(intra_by_file.values()) + sum(db_dup_by_file.values())
                 tot_qua = sum(q_by_file.values())
-                cur.execute(
-                    "UPDATE processed_batches SET files_in_batch = %s, input_rows = %s, inserted_rows = %s, "
-                    "duplicate_rows = %s, quarantined_rows = %s, batch_duration_ms = %s, committed_at = %s "
-                    "WHERE query_id = %s AND batch_id = %s",
-                    (len(file_landed_times), input_total, tot_ins, tot_dup, tot_qua, duration_ms, committed_at, query_id, batch_id),
+                _finalize_processed_batch(
+                    cur, query_id, batch_id, len(file_landed_times), input_total,
+                    tot_ins, tot_dup, tot_qua, duration_ms, committed_at,
                 )
 
     return {
