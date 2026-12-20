@@ -15,6 +15,7 @@ import argparse
 import datetime as dt
 from email.message import EmailMessage
 import json
+from pathlib import Path
 import smtplib
 import time
 
