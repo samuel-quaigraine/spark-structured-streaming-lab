@@ -15,10 +15,13 @@ This document is the **single source of truth** for all headline latency, throug
 - **What was timed:** `landed_at` = file modification time (`_metadata.file_modification_time` for Spark; `stat().st_mtime` for the poller); `committed_at` = PostgreSQL `clock_timestamp()` recorded at transaction end in `ingest_log`. Three-way UTC clock skew was `+0.11 s` (`spark`) / `+0.12 s` (`db`) vs. Windows host (`< 0.15 s` bounded RTT, `< 0.5%` of the 30 s SLA).
 - **Runs & protocol:** Cold container restart (`docker compose restart spark`) before every timed run, alternated `A/B` pairs (`1.5 min` each), a `20-minute` normal run on the raw Windows bind mount (`0 → 400` files), `5-minute` flash-sale and `cleanSource=off` baseline runs (`81`, `170 ev/s`), full submitted-config (`cleanSource=archive`, in-Docker Linux, `bulk`, `p=4`) stepped holds at `340`, `700`, `1,500`, and `3,000 ev/s` (`5 min` each, plus an `8-min` hold at `3,000 ev/s`), and matched `2.5–5.0 min` holds for `jobs/simple_poller.py` (`P = 60 s` and `P = 5 s`).
 - **How to reproduce:**
+  - `python jobs/bench/profile_feed.py` → `evidence/phase1_profile_before_replay.json`
   - `python jobs/bench/run_phase3_ab.py` → `evidence/ab_measurements.csv`
   - `python jobs/bench/run_phase3_load.py --phase spark_only --storage docker_linux --partitions 4` → `evidence/measurements.csv`
   - `python jobs/bench/run_phase3_load.py --phase poller_only --storage docker_linux --poller-minutes 3.0` → `evidence/measurements.csv`
   - `python jobs/bench/run_phase3_submitted_load.py` → `evidence/submitted_measurements.csv`
+  - `python jobs/bench/run_phase3_break_test.py` → `evidence/break_measurements.csv`
+  - `python jobs/bench/run_soak_90m.py` → `evidence/soak_90m_summary.json`
   - `python jobs/bench/render_latency_html.py` → `reports/latency_report.html`
 
 ## Results

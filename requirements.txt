@@ -1,0 +1,2 @@
+# Host-side Python dependencies (container runtime pins these in spark/Dockerfile)
+psycopg[binary]==3.3.6
